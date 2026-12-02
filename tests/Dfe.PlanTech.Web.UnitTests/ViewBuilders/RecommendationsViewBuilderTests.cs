@@ -708,6 +708,73 @@ public class RecommendationsViewBuilderTests
         Assert.Equal(expectedSlug, vm.OriginatingSlug);
     }
 
+    [Fact]
+    public async Task RouteToPrintSingle_Mat_ReturnsSingleRecommendationWithoutActiveEstablishment()
+    {
+        var sut = CreateServiceUnderTest();
+        var controller = CreateController();
+
+        var category = CreateCategory("Connectivity");
+        var section = CreateSection("S1", "sec-1", "Section One");
+
+        _contentfulService.GetCategoryBySlugAsync("connectivity").Returns(category);
+        _contentfulService.GetSectionBySlugAsync("sec-1", 2).Returns(section);
+
+        var result = await sut.RouteToPrintSingle(
+            controller,
+            "connectivity",
+            "sec-1",
+            "second-chunk-2",
+            CategoryLandingContext.MAT
+        );
+
+        var view = Assert.IsType<ViewResult>(result);
+        Assert.Equal("RecommendationsChecklist", view.ViewName);
+
+        var vm = Assert.IsType<RecommendationsViewModel>(view.Model);
+        Assert.True(vm.IsMat);
+        Assert.Single(vm.Chunks);
+        Assert.Equal("Second Chunk", vm.Chunks[0].Header);
+        Assert.Equal(2, vm.CurrentChunkCount);
+        Assert.Equal(3, vm.TotalChunks);
+        Assert.Equal("second-chunk-2", vm.OriginatingSlug);
+
+        await _currentUser.DidNotReceive().GetActiveEstablishmentIdAsync();
+    }
+
+    [Fact]
+    public async Task RouteToPrintAll_Mat_ReturnsAllRecommendationsWithoutActiveEstablishment()
+    {
+        var sut = CreateServiceUnderTest();
+        var controller = CreateController();
+
+        var category = CreateCategory("Connectivity");
+        var section = CreateSection("S1", "sec-1", "Section One");
+
+        _contentfulService.GetCategoryBySlugAsync("connectivity").Returns(category);
+        _contentfulService.GetSectionBySlugAsync("sec-1", 2).Returns(section);
+
+        var result = await sut.RouteToPrintAll(
+            controller,
+            "connectivity",
+            "sec-1",
+            "second-chunk-2",
+            CategoryLandingContext.MAT
+        );
+
+        var view = Assert.IsType<ViewResult>(result);
+        Assert.Equal("RecommendationsChecklist", view.ViewName);
+
+        var vm = Assert.IsType<RecommendationsViewModel>(view.Model);
+        Assert.True(vm.IsMat);
+        Assert.Equal(3, vm.Chunks.Count);
+        Assert.Null(vm.CurrentChunkCount);
+        Assert.Equal(3, vm.TotalChunks);
+        Assert.Equal("second-chunk-2", vm.OriginatingSlug);
+
+        await _currentUser.DidNotReceive().GetActiveEstablishmentIdAsync();
+    }
+
     // ---------- RouteToShareRecommendationAsync ----------
 
     [Fact]
@@ -748,6 +815,48 @@ public class RecommendationsViewBuilderTests
     }
 
     [Fact]
+    public async Task RouteToShareRecommendationAsync_Mat_WhenInputModelIsNull_ReturnsMatShareView()
+    {
+        var controller = CreateController();
+        var category = CreateCategory("category");
+        var section = CreateSection(
+            "section",
+            CreateRecommendationChunk("chunk", "chunk-id", "Use MFA", "text-body-id")
+        );
+
+        _contentfulService.GetCategoryBySlugAsync("category").Returns(category);
+        _contentfulService.GetSectionBySlugAsync("section").Returns(section);
+
+        var sut = CreateServiceUnderTest();
+
+        var result = await sut.RouteToShareRecommendationAsync(
+            controller,
+            "category",
+            "section",
+            "chunk",
+            null,
+            CategoryLandingContext.MAT
+        );
+
+        var viewResult = Assert.IsType<ViewResult>(result);
+        Assert.Equal("~/Views/Shared/Email/ShareByEmail.cshtml", viewResult.ViewName);
+
+        var model = Assert.IsType<ShareByEmailViewModel>(viewResult.Model);
+        Assert.Equal("Recommendations", model.PostController);
+        Assert.Equal(
+            nameof(RecommendationsController.ShareMatSingleRecommendation),
+            model.PostAction
+        );
+        Assert.Equal("category", model.CategorySlug);
+        Assert.Equal("section", model.SectionSlug);
+        Assert.Equal("chunk", model.ChunkSlug);
+        Assert.Equal("Use MFA", model.Caption);
+        Assert.Equal("Share a recommendation by email", model.Heading);
+        Assert.Null(model.InputModel);
+        Assert.True(model.IsMat);
+    }
+
+    [Fact]
     public async Task RouteToShareRecommendationAsync_WhenModelStateIsInvalid_ReturnsShareViewWithInputModel()
     {
         var controller = CreateController();
@@ -755,7 +864,7 @@ public class RecommendationsViewBuilderTests
 
         var inputModel = new ShareByEmailInputViewModel
         {
-            NameOfUser = "Drew",
+            NameOfUser = "John",
             EmailAddresses = ["test@example.com"],
         };
 
@@ -869,12 +978,19 @@ public class RecommendationsViewBuilderTests
         var controller = CreateController();
         var inputModel = CreateInputModel();
 
+        var textBody = new ComponentTextBodyEntry
+        {
+            Sys = new SystemDetails { Id = "text-body-id" },
+        };
+
         var chunk = CreateRecommendationChunk("chunk", "chunk-id", "Use MFA", "text-body-id");
         var section = CreateSection("section", chunk);
         var category = CreateCategory("category");
 
         _contentfulService.GetCategoryBySlugAsync("category").Returns(category);
         _contentfulService.GetSectionBySlugAsync("section").Returns(section);
+        _contentfulService.GetTextBodyByIdAsync("text-body-id").Returns(textBody);
+
         _currentUser.GetActiveEstablishmentIdAsync().Returns(123);
 
         _recommendationService
@@ -984,6 +1100,153 @@ public class RecommendationsViewBuilderTests
             "Cannot send an email without an active establishment name",
             exception.Message
         );
+    }
+
+    [Fact]
+    public async Task RouteToShareRecommendationAsync_Mat_WhenNotifySendSucceeds_UsesMatShareFlow()
+    {
+        var controller = CreateController();
+        var inputModel = CreateInputModel();
+
+        var textBody = new ComponentTextBodyEntry
+        {
+            Sys = new SystemDetails { Id = "text-body-id" },
+        };
+        var chunk = CreateRecommendationChunk("chunk", "chunk-id", "Use MFA", "text-body-id");
+        var section = CreateSection("section", chunk);
+        section.Sys = new SystemDetails("section-id");
+
+        var category = CreateCategory("category");
+
+        _contentfulService.GetCategoryBySlugAsync("category").Returns(category);
+        _contentfulService.GetSectionBySlugAsync("section").Returns(section);
+        _contentfulService.GetTextBodyByIdAsync("text-body-id").Returns(textBody);
+
+        _currentUser.UserOrganisationId.Returns(999);
+        _currentUser.UserOrganisationName.Returns("Test MAT");
+
+        _groupService
+            .GetGroupEstablishmentContextAsync(999)
+            .Returns(
+                new GroupEstablishmentModel
+                {
+                    Establishments =
+                    [
+                        new SqlEstablishmentDto { Id = 101, OrgName = "School One" },
+                        new SqlEstablishmentDto { Id = 102, OrgName = "School Two" },
+                        new SqlEstablishmentDto { Id = 103, OrgName = "School Three" },
+                    ],
+                    EstablishmentIds = [101, 102, 103],
+                    CompletedSubmissions =
+                    [
+                        new SqlSubmissionDto { EstablishmentId = 101, SectionId = "section-id" },
+                        new SqlSubmissionDto { EstablishmentId = 102, SectionId = "section-id" },
+                    ],
+                }
+            );
+
+        _recommendationService
+            .GetLatestRecommendationHistoryAsync(101, "chunk-id")
+            .Returns(
+                new SqlEstablishmentRecommendationHistoryDto
+                {
+                    NewStatus = RecommendationStatus.Complete,
+                }
+            );
+
+        _recommendationService
+            .GetLatestRecommendationHistoryAsync(102, "chunk-id")
+            .Returns((SqlEstablishmentRecommendationHistoryDto?)null);
+
+        var expectedSchoolsList = string.Join(
+            Environment.NewLine,
+            [
+                $"* School One: {RecommendationStatus.Complete.GetDisplayName()}",
+                $"* School Two: {RecommendationStatus.NotStarted.GetDisplayName()}",
+            ]
+        );
+
+        _notifyService
+            .SendMatSingleRecommendationEmail(
+                Arg.Any<ShareByEmailModel>(),
+                textBody,
+                "Test MAT",
+                "Use MFA",
+                "category",
+                "section",
+                expectedSchoolsList
+            )
+            .Returns([new NotifySendResult { Recipient = DefaultRecipient, Errors = [] }]);
+
+        var sut = CreateServiceUnderTest();
+
+        var result = await sut.RouteToShareRecommendationAsync(
+            controller,
+            "category",
+            "section",
+            "chunk",
+            inputModel,
+            CategoryLandingContext.MAT
+        );
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(
+            nameof(RecommendationsController.GetMatSingleRecommendation),
+            redirect.ActionName
+        );
+        Assert.Equal(
+            nameof(RecommendationsController).GetControllerNameSlug(),
+            redirect.ControllerName
+        );
+        var routeValues = Assert.IsType<IDictionary<string, object>>(
+            redirect.RouteValues!,
+            exactMatch: false
+        );
+        Assert.Equal("category", routeValues["categorySlug"]);
+        Assert.Equal("section", routeValues["sectionSlug"]);
+        Assert.Equal("chunk", routeValues["chunkSlug"]);
+
+        _notifyService
+            .Received(1)
+            .SendMatSingleRecommendationEmail(
+                Arg.Is<ShareByEmailModel>(m =>
+                    m.NameOfUser == inputModel.NameOfUser
+                    && m.EmailAddresses.SequenceEqual(inputModel.EmailAddresses)
+                    && m.UserMessage == inputModel.UserMessage
+                ),
+                textBody,
+                "Test MAT",
+                "Use MFA",
+                "category",
+                "section",
+                expectedSchoolsList
+            );
+
+        await _currentUser.DidNotReceive().GetActiveEstablishmentIdAsync();
+        await _currentUser.DidNotReceive().GetActiveEstablishmentNameAsync();
+
+        await _recommendationService
+            .Received(1)
+            .GetLatestRecommendationHistoryAsync(101, "chunk-id");
+
+        await _recommendationService
+            .Received(1)
+            .GetLatestRecommendationHistoryAsync(102, "chunk-id");
+
+        await _recommendationService
+            .DidNotReceive()
+            .GetLatestRecommendationHistoryAsync(103, "chunk-id");
+
+        _notifyService
+            .DidNotReceive()
+            .SendSingleRecommendationEmail(
+                Arg.Any<ShareByEmailModel>(),
+                Arg.Any<ComponentTextBodyEntry>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<RecommendationStatus>()
+            );
     }
 
     [Fact]
@@ -1217,8 +1480,8 @@ public class RecommendationsViewBuilderTests
                 default,
                 default,
                 default!,
-                default!,
-                default
+                noteText: default!,
+                matEstablishmentId: default
             );
     }
 
@@ -1318,7 +1581,9 @@ public class RecommendationsViewBuilderTests
         // Assert
 
         // TempData success banner should be set
-        var successResult = Assert.IsType<string>(ctl.TempData["StatusUpdateSuccessTitle"]);
+        var successResult = Assert.IsType<string>(
+            ctl.TempData[StatePassingMechanismConstants.StatusUpdateSuccessTitle]
+        );
         Assert.Equal(successHeader, successResult);
 
         // Service is called with the correct ids and a default note containing our literal text
@@ -1329,8 +1594,8 @@ public class RecommendationsViewBuilderTests
                 establishmentId,
                 userId,
                 selectedStatus,
-                Arg.Is<string>(n => n == notesEntry),
-                Arg.Any<int?>()
+                noteText: Arg.Is<string>(n => n == notesEntry),
+                matEstablishmentId: Arg.Any<int?>()
             );
 
         Assert.IsType<RedirectToActionResult>(result);
@@ -1408,8 +1673,8 @@ public class RecommendationsViewBuilderTests
                 establishmentId,
                 userId,
                 selectedStatus,
-                customNotes,
-                555
+                noteText: customNotes,
+                matEstablishmentId: 555
             );
 
         Assert.IsType<RedirectToActionResult>(result);
@@ -1543,25 +1808,13 @@ public class RecommendationsViewBuilderTests
                 {
                     Establishments =
                     [
-                        new SqlEstablishmentDto
-                    {
-                        Id = 102,
-                        OrgName = "School Two"
-                    },
-                    new SqlEstablishmentDto
-                    {
-                        Id = 101,
-                        OrgName = "School One"
-                    },
+                        new SqlEstablishmentDto { Id = 102, OrgName = "School Two" },
+                        new SqlEstablishmentDto { Id = 101, OrgName = "School One" },
                     ],
                     EstablishmentIds = [101, 102],
                     CompletedSubmissions =
                     [
-                        new SqlSubmissionDto
-                    {
-                        EstablishmentId = 102,
-                        SectionId = "S1",
-                    },
+                        new SqlSubmissionDto { EstablishmentId = 102, SectionId = "S1" },
                     ],
                 }
             );
@@ -1608,13 +1861,9 @@ public class RecommendationsViewBuilderTests
         Assert.Equal("first-chunk-1", vm.PreviousChunk!.Slug);
         Assert.Equal("third-chunk-3", vm.NextChunk!.Slug);
 
-        await _recommendationService
-            .Received(1)
-            .GetLatestRecommendationHistoryAsync(102, "C2");
+        await _recommendationService.Received(1).GetLatestRecommendationHistoryAsync(102, "C2");
 
-        await _recommendationService
-            .DidNotReceive()
-            .GetLatestRecommendationHistoryAsync(101, "C2");
+        await _recommendationService.DidNotReceive().GetLatestRecommendationHistoryAsync(101, "C2");
     }
 
     [Fact]
@@ -1636,22 +1885,11 @@ public class RecommendationsViewBuilderTests
             .Returns(
                 new GroupEstablishmentModel
                 {
-                    Establishments =
-                    [
-                        new SqlEstablishmentDto
-                    {
-                        Id = 101,
-                        OrgName = "School One"
-                    }
-                    ],
+                    Establishments = [new SqlEstablishmentDto { Id = 101, OrgName = "School One" }],
                     EstablishmentIds = [101],
                     CompletedSubmissions =
                     [
-                        new SqlSubmissionDto
-                    {
-                        EstablishmentId = 101,
-                        SectionId = "S1",
-                    },
+                        new SqlSubmissionDto { EstablishmentId = 101, SectionId = "S1" },
                     ],
                 }
             );
@@ -1698,22 +1936,11 @@ public class RecommendationsViewBuilderTests
             .Returns(
                 new GroupEstablishmentModel
                 {
-                    Establishments =
-                    [
-                        new SqlEstablishmentDto
-                    {
-                        Id = 101,
-                        OrgName = "School One"
-                    }
-                    ],
+                    Establishments = [new SqlEstablishmentDto { Id = 101, OrgName = "School One" }],
                     EstablishmentIds = [101],
                     CompletedSubmissions =
                     [
-                        new SqlSubmissionDto
-                    {
-                        EstablishmentId = 101,
-                        SectionId = "S2",
-                    },
+                        new SqlSubmissionDto { EstablishmentId = 101, SectionId = "S2" },
                     ],
                 }
             );
@@ -1745,7 +1972,7 @@ public class RecommendationsViewBuilderTests
     {
         return new ShareByEmailInputViewModel
         {
-            NameOfUser = "Drew",
+            NameOfUser = "John",
             EmailAddresses = ["drew@example.com"],
             UserMessage = "Hello",
         };

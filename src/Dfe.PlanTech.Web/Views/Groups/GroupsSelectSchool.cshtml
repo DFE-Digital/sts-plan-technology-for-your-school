@@ -35,7 +35,7 @@
 </h2>
 
 <p class="govuk-body">
-    You can submit self-assessments for one or more schools at a time.
+    @await Microcopy.GetTextByKeyAsync(ContentfulMicrocopyConstants.GroupsSelectBody)
 </p>
 
 <hr class="govuk-section-break govuk-section-break--l">
@@ -46,7 +46,7 @@
         <div class="dfe-card">
             <div class="dfe-card-container">
                 <h3 class="govuk-heading-m">
-                    <a href="/groups/select-a-self-assessment"
+                    <a href="/trust/select-a-self-assessment"
                        class="govuk-link govuk-link--no-visited-state dfe-card-link--header">
                         Select a self-assessment to submit
                     </a>
@@ -68,7 +68,7 @@
 </div>
 
 <h2 class="govuk-heading-l">
-    View recommendations and track progress
+    @await Microcopy.GetTextByKeyAsync(ContentfulMicrocopyConstants.GroupsSelectSchoolRecsHeader)
 </h2>
 
 <p class="govuk-body govuk-!-margin-bottom-5">
