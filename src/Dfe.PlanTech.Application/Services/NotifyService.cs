@@ -1,5 +1,3 @@
-using System.Text;
-using System.Text.RegularExpressions;
 using Dfe.PlanTech.Application.Rendering.Markdown;
 using Dfe.PlanTech.Application.Services.Interfaces;
 using Dfe.PlanTech.Application.Workflows.Interfaces;
@@ -9,6 +7,8 @@ using Dfe.PlanTech.Core.DataTransferObjects.Sql;
 using Dfe.PlanTech.Core.Enums;
 using Dfe.PlanTech.Core.Extensions;
 using Dfe.PlanTech.Core.Models;
+using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Dfe.PlanTech.Application.Services;
 
@@ -16,11 +16,6 @@ public class NotifyService(INotifyWorkflow notifyWorkflow) : INotifyService
 {
     private readonly INotifyWorkflow _notifyWorkflow = notifyWorkflow
         ?? throw new ArgumentNullException(nameof(notifyWorkflow));
-
-    private const string NameOfUserPersonalisation = "name of user";
-    private const string SchoolPersonalisation = "school";
-    private const string StandardPersonalisation = "standard";
-    private const string UserMessagePersonalisation = "user message";
 
     public List<NotifySendResult> SendSingleRecommendationEmail(
         ShareByEmailModel model,
@@ -35,13 +30,13 @@ public class NotifyService(INotifyWorkflow notifyWorkflow) : INotifyService
         var recommendationMarkdown = MarkdownRenderer.Render(textBody.RichText);
         var personalisation = new Dictionary<string, object>
         {
-            { NameOfUserPersonalisation, model.NameOfUser },
-            { SchoolPersonalisation, establishmentName },
-            { StandardPersonalisation, categoryName.ToLowerInvariant() },
-            { UserMessagePersonalisation, userMessage },
-            { "recommendation name", recommendationHeader },
-            { "status", recommendationStatus.GetDisplayName() },
-            { "recommendation", recommendationMarkdown },
+            { NotifyConstants.PlaceholderNameOfUser, model.NameOfUser },
+            { NotifyConstants.PlaceholderSchool, establishmentName },
+            { NotifyConstants.PlaceholderStandardName, categoryName.ToLowerInvariant() },
+            { NotifyConstants.PlaceholderUserMessage, userMessage },
+            { NotifyConstants.PlaceholderRecommendationName, recommendationHeader },
+            { NotifyConstants.PlaceholderRecommendationStatus, recommendationStatus.GetDisplayName() },
+            { NotifyConstants.PlaceholderRecommendationMarkdown, recommendationMarkdown },
         };
 
         var correlationId = Guid.NewGuid().ToString();
@@ -71,12 +66,12 @@ public class NotifyService(INotifyWorkflow notifyWorkflow) : INotifyService
         );
         var personalisation = new Dictionary<string, object>
         {
-            { NameOfUserPersonalisation, model.NameOfUser },
-            { SchoolPersonalisation, establishmentName },
-            { "standard lowercase", categoryName.ToLowerInvariant() },
-            { UserMessagePersonalisation, userMessage },
-            { StandardPersonalisation, categoryName },
-            { "recommendations", standardMarkdown },
+            { NotifyConstants.PlaceholderNameOfUser, model.NameOfUser },
+            { NotifyConstants.PlaceholderSchool, establishmentName },
+            { NotifyConstants.PlaceholderStandardNameLowercase, categoryName.ToLowerInvariant() },
+            { NotifyConstants.PlaceholderUserMessage, userMessage },
+            { NotifyConstants.PlaceholderStandardName, categoryName },
+            { NotifyConstants.PlaceholderRecommendationsNonMatMarkdown, standardMarkdown },
         };
 
         var correlationId = Guid.NewGuid().ToString();
@@ -101,12 +96,12 @@ public class NotifyService(INotifyWorkflow notifyWorkflow) : INotifyService
 
         var personalisation = new Dictionary<string, object>
         {
-            { NameOfUserPersonalisation, model.NameOfUser },
-            { SchoolPersonalisation, matName },
-            { "standard lowercase", categoryName.ToLowerInvariant() },
-            { UserMessagePersonalisation, userMessage },
-            { StandardPersonalisation, categoryName },
-            { "recommendations mat", standardMarkdown },
+            { NotifyConstants.PlaceholderNameOfUser, model.NameOfUser },
+            { NotifyConstants.PlaceholderSchool, matName },
+            { NotifyConstants.PlaceholderStandardNameLowercase, categoryName.ToLowerInvariant() },
+            { NotifyConstants.PlaceholderUserMessage, userMessage },
+            { NotifyConstants.PlaceholderStandardName, categoryName },
+            { NotifyConstants.PlaceholderRecommendationsMatMarkdown, standardMarkdown },
         };
 
         var correlationId = Guid.NewGuid().ToString();
@@ -134,14 +129,14 @@ public class NotifyService(INotifyWorkflow notifyWorkflow) : INotifyService
 
         var personalisation = new Dictionary<string, object>
         {
-            { NameOfUserPersonalisation, model.NameOfUser },
-            { SchoolPersonalisation, matName },
-            { StandardPersonalisation, categoryName.ToLowerInvariant() },
-            { UserMessagePersonalisation, userMessage },
-            { "recommendation name", recommendationHeader },
-            { "recommendation", recommendationMarkdown },
-            { "topic", topic.ToLowerInvariant() },
-            { "schools list", schoolsList },
+            { NotifyConstants.PlaceholderNameOfUser, model.NameOfUser },
+            { NotifyConstants.PlaceholderSchool, matName },
+            { NotifyConstants.PlaceholderStandardName, categoryName },
+            { NotifyConstants.PlaceholderUserMessage, userMessage },
+            { NotifyConstants.PlaceholderRecommendationName, recommendationHeader },
+            { NotifyConstants.PlaceholderRecommendationMarkdown, recommendationMarkdown },
+            { NotifyConstants.PlaceholderTopic, topic.ToLowerInvariant() },
+            { NotifyConstants.PlaceholderSchoolsList, schoolsList },
         };
 
         var correlationId = Guid.NewGuid().ToString();
