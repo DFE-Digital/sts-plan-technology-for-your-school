@@ -48,7 +48,7 @@ inputs:
   servicebus_secret_name:
     description: Service Bus connection string secret name
     required: false
-    default: connectionstrings--servicebusconnection
+    default: connectionstrings--servicebus
   servicebus_namespace:
     description: Service Bus namespace
     required: true
@@ -179,7 +179,8 @@ runs:
         SB_CONN=$(az servicebus namespace authorization-rule keys list \
           --resource-group "$RG" \
           --namespace-name "${{ inputs.servicebus_namespace }}" \
-          --name RootManageSharedAccessKey \
+          --queue-name contentful \
+          --name azurefunction \
           --query primaryConnectionString \
           -o tsv)
 
