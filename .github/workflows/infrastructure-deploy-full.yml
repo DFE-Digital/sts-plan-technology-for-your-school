@@ -571,8 +571,5 @@ jobs:
           redis_secret_name: connectionstrings--redis
           redis_name: ${{ steps.vars.outputs.RESOURCE_PREFIX_APP }}
 
-          servicebus_secret_name: connectionstrings--servicebusconnection
+          servicebus_secret_name: connectionstrings--servicebus
           servicebus_namespace: ${{ steps.vars.outputs.RESOURCE_PREFIX_APP }}servicebus
-
-          appinsights_secret_name: applicationinsights--connectionstring
-          appinsights_name: ${{ steps.vars.outputs.RESOURCE_PREFIX_APP }}-insights
