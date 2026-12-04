@@ -25,19 +25,25 @@ public interface ICurrentUserProvider
     bool CanSelectSchools { get; }
 
     public void ClearFocusedEstablishment();
-    Task<SelectedEstablishmentDataModel?> GetFocusedEstablishmentAsync();
+    Task<SelectedEstablishmentDataModel?> GetFocusedSchoolAsync();
+    Task SetFocusedEstablishmentAsync(int establishmentId);
     Task SetFocusedEstablishmentAsync(string urn, string name);
 
     Task<List<SelectedEstablishmentDataModel>> GetGroupSchoolsAsync();
     Task SetGroupSchoolsAsync(IEnumerable<SelectedEstablishmentDataModel> schools);
 
     void ClearSelectedSchools();
-    List<int>? GetSelectedSchoolEstablishmentIds();
-    List<string>? GetSelectedSchoolNames();
+    List<int> GetSelectedSchoolEstablishmentIds();
+    List<string> GetSelectedSchoolNames();
     List<SelectedEstablishmentDataModel>? GetSelectedSchools();
+    Task SetSelectedSchoolsAsync(FocusedAndSelectedSchoolsModel model);
+    Task SetSelectedSchoolsAsync(IEnumerable<int> establishmentIds);
+    Task SetSelectedSchoolsAsync(IEnumerable<string> establishmentRefs);
     Task SetSelectedSchoolsAsync(SelectedEstablishmentDataModel establishment);
     Task SetSelectedSchoolsAsync(IEnumerable<SelectedEstablishmentDataModel> establishments);
 
     public Task<SqlEstablishmentDto> GetUserEstablishmentAsync();
     void SetUserEstablishment(SqlEstablishmentDto establishment);
+
+    Task<string> GetSelectedSchoolsJson();
 }

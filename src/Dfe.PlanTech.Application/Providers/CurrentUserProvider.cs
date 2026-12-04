@@ -1,4 +1,5 @@
 using System.Security.Authentication;
+using System.Text.Json;
 using Dfe.PlanTech.Application.Providers.Interfaces;
 using Dfe.PlanTech.Application.Services.Interfaces;
 using Dfe.PlanTech.Core.Constants;
@@ -86,7 +87,7 @@ public class CurrentUserProvider(
     /// user types the function throws an exception if the value is null.
     /// </summary>
     /// <returns>The user's focused establishment, if set, otherwise null or an exception.</returns>
-    public async Task<SelectedEstablishmentDataModel?> GetFocusedEstablishmentAsync()
+    public async Task<SelectedEstablishmentDataModel?> GetFocusedSchoolAsync()
     {
         if (!IsAuthenticated)
         {
@@ -119,6 +120,36 @@ public class CurrentUserProvider(
             ?? throw new InvalidDataException("There is no focused school present in the session");
     }
 
+    public async Task SetFocusedEstablishmentAsync(int establishmentId)
+    {
+        if (!CanSelectSchools)
+        {
+            throw new InvalidOperationException(
+                "Non-group user attempted to set their focused school"
+            );
+        }
+
+        // Throws if establishmentId is invalid
+        var establishment = await _establishmentService.GetEstablishmentByIdAsync(establishmentId);
+
+        // If we get here, they can select schools, so do the checks
+        var groupSchools = await GetGroupSchoolsAsync();
+        var schoolInGroup = groupSchools?.Any(gs => gs.Urn.Equals(establishment.EstablishmentRef))
+            ?? false;
+        if (!schoolInGroup)
+        {
+            throw new InvalidOperationException(
+                "User attempted to set a focused school that is not in their group"
+            );
+        }
+
+        Session.SetFocusedEstablishment(
+            establishment.Id,
+            establishment.EstablishmentRef,
+            establishment.OrgName!
+        );
+    }
+
     public async Task SetFocusedEstablishmentAsync(string urn, string name)
     {
         if (!CanSelectSchools)
@@ -133,7 +164,7 @@ public class CurrentUserProvider(
             throw new InvalidDataException("No URN/school name set for selection.");
         }
 
-        // If they can select schools...
+        // If we get here, they can select schools, so do the checks
         var groupSchools = await GetGroupSchoolsAsync();
         var schoolInGroup = groupSchools?.Any(gs => gs.Urn.Equals(urn)) ?? false;
         if (!schoolInGroup)
@@ -225,14 +256,14 @@ public class CurrentUserProvider(
         Session.ClearSelectedEstablishments();
     }
 
-    public List<int>? GetSelectedSchoolEstablishmentIds()
+    public List<int> GetSelectedSchoolEstablishmentIds()
     {
-        return GetSelectedSchools()?.Select(e => e.EstablishmentId).ToList();
+        return GetSelectedSchools()?.Select(e => e.EstablishmentId).ToList() ?? [];
     }
 
-    public List<string>? GetSelectedSchoolNames()
+    public List<string> GetSelectedSchoolNames()
     {
-        return GetSelectedSchools()?.Select(e => e.Name).ToList();
+        return GetSelectedSchools()?.Select(e => e.Name).ToList() ?? [];
     }
 
     /// <summary>
@@ -256,6 +287,68 @@ public class CurrentUserProvider(
         }
 
         return Session.GetSelectedSchools();
+    }
+
+    public async Task SetSelectedSchoolsAsync(FocusedAndSelectedSchoolsModel model)
+    {
+        if (model.SessionSchools is null)
+        {
+            return;
+        }
+
+        if (model.SessionSchools.FocusedEstablishmentId.HasValue)
+        {
+            await SetFocusedEstablishmentAsync(model.SessionSchools.FocusedEstablishmentId.Value);
+        }
+
+        if (model.SessionSchools.SelectedEstablishmentIds.Any())
+        {
+            await SetSelectedSchoolsAsync(model.SessionSchools.SelectedEstablishmentIds);
+        }
+    }
+
+    public async Task SetSelectedSchoolsAsync(IEnumerable<int> establishmentIds)
+    {
+        if (!CanSelectSchools)
+        {
+            throw new InvalidOperationException("User cannot set selected establishments");
+        }
+
+        // Throws if invalid
+        var establishmentEntities = await _establishmentService.GetEstablishmentsByIdsAsync(
+            establishmentIds
+        );
+
+        var establishments = establishmentEntities.Select(e => new SelectedEstablishmentDataModel
+        {
+            EstablishmentId = e.Id,
+            Urn = e.EstablishmentRef,
+            Name = e.OrgName ?? "Unknown name",
+        });
+
+        await SetSelectedSchoolsAsync(establishments);
+    }
+
+    public async Task SetSelectedSchoolsAsync(IEnumerable<string> establishmentRefs)
+    {
+        if (!CanSelectSchools)
+        {
+            throw new InvalidOperationException("User cannot set selected establishments");
+        }
+
+        // Throws if invalid
+        var establishmentEntities = await _establishmentService.GetEstablishmentsByReferencesAsync(
+            establishmentRefs
+        );
+
+        var establishments = establishmentEntities.Select(e => new SelectedEstablishmentDataModel
+        {
+            EstablishmentId = e.Id,
+            Urn = e.EstablishmentRef,
+            Name = e.OrgName ?? "Unknown name",
+        });
+
+        await SetSelectedSchoolsAsync(establishments);
     }
 
     public async Task SetSelectedSchoolsAsync(SelectedEstablishmentDataModel establishment)
@@ -375,5 +468,25 @@ public class CurrentUserProvider(
         return _contextAccessor
             .HttpContext?.User.Claims.FirstOrDefault(x => x.Type.Contains(claimType))
             ?.Value;
+    }
+
+    public async Task<string> GetSelectedSchoolsJson()
+    {
+        if (!CanSelectSchools)
+        {
+            return string.Empty;
+        }
+
+        var focusedSchool = await GetFocusedSchoolAsync();
+        var selectedSchools = GetSelectedSchools();
+
+        var selectedEstablishments = new SelectedEstablishmentsModel
+        {
+            FocusedEstablishmentId = focusedSchool?.EstablishmentId,
+            SelectedEstablishmentIds = selectedSchools?.Select(ss => ss.EstablishmentId).ToArray()
+                ?? [],
+        };
+
+        return JsonSerializer.Serialize(selectedEstablishments);
     }
 }

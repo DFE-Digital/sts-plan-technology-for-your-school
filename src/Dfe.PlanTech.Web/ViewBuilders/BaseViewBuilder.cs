@@ -58,7 +58,7 @@ public class BaseViewBuilder(
 
     protected async Task<List<SelectedEstablishmentDataModel>> GetFocusedOrSelectedSchoolsAsync()
     {
-        var focusedEstablishment = await CurrentUser.GetFocusedEstablishmentAsync();
+        var focusedEstablishment = await CurrentUser.GetFocusedSchoolAsync();
 
         return CurrentUser.CanSelectSchools && focusedEstablishment is null
             ? CurrentUser.GetSelectedSchools()!

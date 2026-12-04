@@ -3,44 +3,43 @@ using Dfe.PlanTech.Core.Enums;
 using Dfe.PlanTech.Core.Exceptions;
 using Dfe.PlanTech.Core.Models;
 
-namespace Dfe.PlanTech.Core.RoutingDataModels
+namespace Dfe.PlanTech.Core.RoutingDataModels;
+
+public class SubmissionRoutingDataModel
 {
-    public class SubmissionRoutingDataModel
+    public QuestionnaireQuestionEntry? NextQuestion { get; set; }
+    public QuestionnaireSectionEntry QuestionnaireSection { get; set; }
+    public SubmissionResponsesModel? Submission { get; set; }
+    public SubmissionStatus Status { get; init; }
+
+    public SubmissionRoutingDataModel(
+        QuestionnaireQuestionEntry? nextQuestion,
+        QuestionnaireSectionEntry questionnaireSection,
+        SubmissionResponsesModel? submission,
+        SubmissionStatus status
+    )
     {
-        public QuestionnaireQuestionEntry? NextQuestion { get; set; }
-        public QuestionnaireSectionEntry QuestionnaireSection { get; set; }
-        public SubmissionResponsesModel? Submission { get; set; }
-        public SubmissionStatus Status { get; init; }
-
-        public SubmissionRoutingDataModel(
-            QuestionnaireQuestionEntry? nextQuestion,
-            QuestionnaireSectionEntry questionnaireSection,
-            SubmissionResponsesModel? submission,
-            SubmissionStatus status
-        )
-        {
-            NextQuestion = nextQuestion;
-            QuestionnaireSection = questionnaireSection;
-            Submission = submission;
-            Status = status;
-        }
-
-        public bool IsQuestionInResponses(string questionSysId) =>
-            Submission?.Responses.Any(response => response.QuestionSysId.Equals(questionSysId))
-            ?? false;
-
-        public QuestionWithAnswerModel GetLatestResponseForQuestion(string questionSysId) =>
-            Submission?.Responses.FirstOrDefault(response =>
-                response.QuestionSysId.Equals(questionSysId)
-            )
-            ?? throw new DatabaseException(
-                $"Could not find response for question entry with sys ID '{questionSysId}'"
-            );
-
-        public QuestionnaireQuestionEntry GetQuestionForSlug(string questionSlug) =>
-            QuestionnaireSection.Questions.FirstOrDefault(q => q.Slug == questionSlug)
-            ?? throw new ContentfulDataUnavailableException(
-                $"Could not find question with slug '{questionSlug}'"
-            );
+        NextQuestion = nextQuestion;
+        QuestionnaireSection = questionnaireSection;
+        Submission = submission;
+        Status = status;
     }
+
+    public bool IsQuestionInResponses(string questionSysId) =>
+        Submission?.Responses.Any(response => response.QuestionSysId.Equals(questionSysId))
+        ?? false;
+
+    public QuestionWithAnswerModel GetLatestResponseForQuestion(string questionSysId) =>
+        Submission?.Responses.FirstOrDefault(response =>
+            response.QuestionSysId.Equals(questionSysId)
+        )
+        ?? throw new DatabaseException(
+            $"Could not find response for question entry with sys ID '{questionSysId}'"
+        );
+
+    public QuestionnaireQuestionEntry GetQuestionForSlug(string questionSlug) =>
+        QuestionnaireSection.Questions.FirstOrDefault(q => q.Slug == questionSlug)
+        ?? throw new ContentfulDataUnavailableException(
+            $"Could not find question with slug '{questionSlug}'"
+        );
 }

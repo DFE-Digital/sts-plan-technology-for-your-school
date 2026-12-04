@@ -75,6 +75,18 @@ public class EstablishmentService(
         return establishmentEntity;
     }
 
+    public async Task<IEnumerable<SqlEstablishmentDto>> GetEstablishmentsByIdsAsync(
+        IEnumerable<int> ids
+    )
+    {
+        var establishmentEntities = await _establishmentWorkflow.GetEstablishmentsByIdsAsync(ids)
+            ?? throw new KeyNotFoundException(
+                $"One or more establishments not found. IDs processed: {string.Join(", ", ids)}"
+            );
+
+        return establishmentEntities;
+    }
+
     public async Task RecordGroupSelection(
         int userId,
         int userEstablishmentId,

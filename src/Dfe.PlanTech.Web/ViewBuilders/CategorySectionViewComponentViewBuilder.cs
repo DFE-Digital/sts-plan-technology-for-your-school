@@ -18,10 +18,10 @@ public class CategorySectionViewComponentViewBuilder(
     : BaseViewBuilder(logger, contentfulService, currentUser),
         ICategorySectionViewComponentViewBuilder
 {
-    private readonly ISubmissionService _submissionService =
-        submissionService ?? throw new ArgumentNullException(nameof(submissionService));
-    private readonly IGroupService _groupService =
-        groupService ?? throw new ArgumentNullException(nameof(groupService));
+    private readonly ISubmissionService _submissionService = submissionService
+        ?? throw new ArgumentNullException(nameof(submissionService));
+    private readonly IGroupService _groupService = groupService
+        ?? throw new ArgumentNullException(nameof(groupService));
 
     public async Task<CategoryCardsViewComponentViewModel> BuildViewModelAsync(
         QuestionnaireCategoryEntry category,
@@ -46,7 +46,7 @@ public class CategorySectionViewComponentViewBuilder(
         QuestionnaireCategoryEntry category
     )
     {
-        var establishmentId = (await CurrentUser.GetFocusedEstablishmentAsync())!.EstablishmentId;
+        var establishmentId = (await CurrentUser.GetFocusedSchoolAsync())!.EstablishmentId;
 
         List<SqlSectionStatusDto> sectionStatuses = [];
         string? progressRetrievalErrorMessage = null;

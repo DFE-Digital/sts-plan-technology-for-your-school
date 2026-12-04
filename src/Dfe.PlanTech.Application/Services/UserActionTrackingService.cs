@@ -16,19 +16,18 @@ public class UserActionTrackingService(
     IUserActionRepository userActionRepository
 ) : IUserActionTrackingService
 {
-    private readonly ILogger<UserActionTrackingService> logger =
-        logger ?? throw new ArgumentNullException(nameof(logger));
-    private readonly ICurrentUserProvider _currentUser =
-        currentUser ?? throw new ArgumentNullException(nameof(currentUser));
-    private readonly IHttpContextAccessor _httpContextAccessor =
-        httpContextAccessor ?? throw new ArgumentNullException(nameof(httpContextAccessor));
-    private readonly IUserActionRepository _userActionRepository =
-        userActionRepository ?? throw new ArgumentNullException(nameof(userActionRepository));
+    private readonly ILogger<UserActionTrackingService> logger = logger
+        ?? throw new ArgumentNullException(nameof(logger));
+    private readonly ICurrentUserProvider _currentUser = currentUser
+        ?? throw new ArgumentNullException(nameof(currentUser));
+    private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor
+        ?? throw new ArgumentNullException(nameof(httpContextAccessor));
+    private readonly IUserActionRepository _userActionRepository = userActionRepository
+        ?? throw new ArgumentNullException(nameof(userActionRepository));
 
     public async Task RecordActionAsync()
     {
-        var httpContext =
-            _httpContextAccessor.HttpContext
+        var httpContext = _httpContextAccessor.HttpContext
             ?? throw new InvalidOperationException("No active HttpContext found.");
 
         var request = httpContext.Request;
@@ -62,7 +61,7 @@ public class UserActionTrackingService(
         int? matEstablishmentId = null;
         if (_currentUser.IsTrust)
         {
-            establishmentId = (await _currentUser.GetFocusedEstablishmentAsync())?.EstablishmentId;
+            establishmentId = (await _currentUser.GetFocusedSchoolAsync())?.EstablishmentId;
             matEstablishmentId = (await _currentUser.GetUserEstablishmentAsync()).Id;
         }
 

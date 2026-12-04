@@ -24,6 +24,8 @@ public interface IEstablishmentService
 
     Task<SqlEstablishmentDto> GetEstablishmentByIdAsync(int id);
 
+    Task<IEnumerable<SqlEstablishmentDto>> GetEstablishmentsByIdsAsync(IEnumerable<int> ids);
+
     Task RecordGroupSelection(
         int userId,
         int userEstablishmentId,

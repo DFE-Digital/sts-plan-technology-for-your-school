@@ -55,7 +55,7 @@ public class PagesViewBuilder(
             && page.InternalName?.Contains("topic start", StringComparison.OrdinalIgnoreCase)
                 == true;
 
-        var focusedSchool = await CurrentUser.GetFocusedEstablishmentAsync();
+        var focusedSchool = await CurrentUser.GetFocusedSchoolAsync();
 
         var shouldRedirectToSchoolSelection =
             page.RequiresAuthorisation
@@ -198,7 +198,7 @@ public class PagesViewBuilder(
             return HandleNotifyShareResults(controller, matNotifyResults, matReturnToModel);
         }
 
-        var focusedSchool = (await CurrentUser.GetFocusedEstablishmentAsync());
+        var focusedSchool = (await CurrentUser.GetFocusedSchoolAsync());
 
         var recommendationStatuses =
             await _recommendationService.GetLatestRecommendationStatusesAsync(

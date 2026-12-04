@@ -133,11 +133,14 @@ public class ReviewAnswersViewBuilder(
     public async Task<IActionResult> ConfirmCheckAnswers(
         Controller controller,
         string categorySlug,
-        string sectionSlug,
-        string sectionName
+        string sectionSlug
     )
     {
         int submissionId = 0;
+        var section = await ContentfulService.GetSectionBySlugAsync(sectionSlug)
+            ?? throw new ContentfulDataUnavailableException(
+                $"Could not find section for slug {sectionSlug}"
+            );
 
         try
         {
@@ -152,11 +155,6 @@ public class ReviewAnswersViewBuilder(
                     "User attempted to confirm answers but does not have any schools selected"
                 );
             }
-
-            var section = await ContentfulService.GetSectionBySlugAsync(sectionSlug)
-                ?? throw new ContentfulDataUnavailableException(
-                    $"Could not find section for slug {sectionSlug}"
-                );
 
             var userEstablishmentId = (await CurrentUser.GetUserEstablishmentAsync()).Id;
 
@@ -194,9 +192,9 @@ public class ReviewAnswersViewBuilder(
             return controller.RedirectToCheckAnswers(categorySlug, sectionSlug);
         }
 
-        controller.TempData[StatePassingMechanismConstants.SectionName] = sectionName;
+        controller.TempData[StatePassingMechanismConstants.SectionName] = section.Name;
 
-        var focusedEstablishment = await CurrentUser.GetFocusedEstablishmentAsync();
+        var focusedEstablishment = await CurrentUser.GetFocusedSchoolAsync();
         //Check to be removed when we have sorted routing of new pages
         if (CurrentUser.IsMat && focusedEstablishment is null)
         {

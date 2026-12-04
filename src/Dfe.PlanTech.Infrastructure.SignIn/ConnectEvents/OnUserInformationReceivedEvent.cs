@@ -91,7 +91,7 @@ public static class OnUserInformationReceivedEvent
         else
         {
             // Group user
-            additionalClaimIds = await ProcessGroupLogin(
+            additionalClaimIds = ProcessGroupLogin(
                 logger,
                 context,
                 currentUser,
@@ -181,7 +181,7 @@ public static class OnUserInformationReceivedEvent
         }
     }
 
-    private static async Task<AdditionalClaimIdsModel> ProcessGroupLogin(
+    private static AdditionalClaimIdsModel ProcessGroupLogin(
         ILogger<IDfeSignIn> logger,
         UserInformationReceivedContext context,
         ICurrentUserProvider currentUser,

@@ -14,16 +14,16 @@ public class BannerConditionsContextProvider(
     IUserContentViewService userContentViewService
 ) : IBannerConditionsContextProvider
 {
-    private readonly ILogger<BannerConditionsContextProvider> _logger =
-        logger ?? throw new ArgumentNullException(nameof(logger));
-    private readonly ICurrentUserProvider _currentUser =
-        currentUser ?? throw new ArgumentNullException(nameof(currentUser));
-    private readonly ISubmissionService _submissionService =
-        submissionService ?? throw new ArgumentNullException(nameof(submissionService));
-    private readonly IRecommendationService _recommendationService =
-        recommendationService ?? throw new ArgumentNullException(nameof(recommendationService));
-    private readonly IUserContentViewService _userContentViewService =
-        userContentViewService ?? throw new ArgumentNullException(nameof(userContentViewService));
+    private readonly ILogger<BannerConditionsContextProvider> _logger = logger
+        ?? throw new ArgumentNullException(nameof(logger));
+    private readonly ICurrentUserProvider _currentUser = currentUser
+        ?? throw new ArgumentNullException(nameof(currentUser));
+    private readonly ISubmissionService _submissionService = submissionService
+        ?? throw new ArgumentNullException(nameof(submissionService));
+    private readonly IRecommendationService _recommendationService = recommendationService
+        ?? throw new ArgumentNullException(nameof(recommendationService));
+    private readonly IUserContentViewService _userContentViewService = userContentViewService
+        ?? throw new ArgumentNullException(nameof(userContentViewService));
 
     public async Task<bool> RecordViewActionAndGetBannerVisibility(
         ComponentNotificationBannerEntry banner
@@ -75,7 +75,7 @@ public class BannerConditionsContextProvider(
             return true; // No conditions, show the banner
         }
 
-        var establishmentId = (await _currentUser.GetFocusedEstablishmentAsync())!.EstablishmentId;
+        var establishmentId = (await _currentUser.GetFocusedSchoolAsync())!.EstablishmentId;
 
         foreach (var condition in banner.Conditions)
         {

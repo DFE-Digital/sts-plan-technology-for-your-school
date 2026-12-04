@@ -64,7 +64,7 @@ public class SelfAssessmentSummaryViewBuilder(
         );
 
         var categoryName = category?.Header?.Text ?? categorySlug.Replace("-", " ");
-        var focusedEstablishment = await CurrentUser.GetFocusedEstablishmentAsync();
+        var focusedEstablishment = await CurrentUser.GetFocusedSchoolAsync();
         var recommendationCategorySlug = category?.LandingPage?.Slug ?? categorySlug;
         var submittedSubmissions = await GetSubmittedSubmissions(sectionId);
 

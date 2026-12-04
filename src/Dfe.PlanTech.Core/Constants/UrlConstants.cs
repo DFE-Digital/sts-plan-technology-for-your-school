@@ -22,6 +22,7 @@ public static class UrlConstants
     #region Slugs
 
     public const string CheckAnswersSlug = "check-answers";
+    public const string ConfirmAnswersSlug = "confirm-answers";
     public const string ViewAnswersSlug = "view-answers";
 
     public const string GroupsSelectionPageSlug = "select-a-school";
@@ -31,7 +32,6 @@ public static class UrlConstants
     public const string GroupsSelectSchoolsToUpdateStatusSlug = "select-schools-to-update-status";
     public const string GroupsSelectStatusToUpdateSlug = "select-status";
     public const string GroupsUpdateSchoolsStatus = "update-schools-status";
-
 
     public const string Home = "home";
 

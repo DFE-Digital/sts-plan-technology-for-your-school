@@ -77,7 +77,7 @@ public class RecommendationsViewBuilder(
         string chunkSlug
     )
     {
-        var focusedEstablishment = await CurrentUser.GetFocusedEstablishmentAsync();
+        var focusedEstablishment = await CurrentUser.GetFocusedSchoolAsync();
         var focusedEstablishmentId = focusedEstablishment!.EstablishmentId;
 
         var category = await ContentfulService.GetCategoryBySlugAsync(categorySlug)
@@ -326,7 +326,7 @@ public class RecommendationsViewBuilder(
         string? originatingSlug
     )
     {
-        var focusedEstablishment = await CurrentUser.GetFocusedEstablishmentAsync();
+        var focusedEstablishment = await CurrentUser.GetFocusedSchoolAsync();
         var focusedEstablishmentId = focusedEstablishment!.EstablishmentId;
 
         var category = await ContentfulService.GetCategoryBySlugAsync(categorySlug)
@@ -480,7 +480,7 @@ public class RecommendationsViewBuilder(
         SingleRecommendationInputViewModel inputModel
     )
     {
-        var focusedEstablishment = await CurrentUser.GetFocusedEstablishmentAsync();
+        var focusedEstablishment = await CurrentUser.GetFocusedSchoolAsync();
         var focusedEstablishmentId = focusedEstablishment!.EstablishmentId;
 
         var section = await ContentfulService.GetSectionBySlugAsync(sectionSlug, includeLevel: 2)
@@ -727,7 +727,7 @@ public class RecommendationsViewBuilder(
             return HandleNotifyShareResults(controller, notifySendResults, returnToModel);
         }
 
-        var focusedEstablishment = await CurrentUser.GetFocusedEstablishmentAsync();
+        var focusedEstablishment = await CurrentUser.GetFocusedSchoolAsync();
         var focusedEstablishmentId = focusedEstablishment!.EstablishmentId;
 
         var latestRecommendationHistory =
@@ -781,7 +781,7 @@ public class RecommendationsViewBuilder(
             );
         }
 
-        var focusedEstablishment = await CurrentUser.GetFocusedEstablishmentAsync();
+        var focusedEstablishment = await CurrentUser.GetFocusedSchoolAsync();
         var focusedEstablishmentId = focusedEstablishment!.EstablishmentId;
 
         var details = await _recommendationService.GetLatestRecommendationStatusesAsync(

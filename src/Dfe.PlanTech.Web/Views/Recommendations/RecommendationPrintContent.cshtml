@@ -9,7 +9,7 @@
         ViewData[StatePassingMechanismConstants.Title] = $"{Model.CategoryName} - print view";
     }
 
-    var focusedSchool = (await CurrentUser.GetFocusedEstablishmentAsync());
+    var focusedSchool = (await CurrentUser.GetFocusedSchoolAsync());
 }
 
 @if (Model.IsMat)

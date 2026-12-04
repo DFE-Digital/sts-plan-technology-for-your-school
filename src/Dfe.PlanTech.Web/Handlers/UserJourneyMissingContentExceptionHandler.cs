@@ -37,7 +37,7 @@ public class UserJourneyMissingContentExceptionHandler(
         );
 
         await _submissionService.SetSubmissionInaccessibleAsync(
-            (await _currentUser.GetFocusedEstablishmentAsync()).EstablishmentId,
+            (await _currentUser.GetFocusedSchoolAsync()).EstablishmentId,
             exception.Section.Id
         );
 

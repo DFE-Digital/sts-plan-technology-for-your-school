@@ -80,17 +80,18 @@ public class GroupsViewBuilder(
         string totalRecommendations = allRecommendations.Count().ToString();
 
         var groupSchools = await CurrentUser.GetGroupSchoolsAsync();
-        var establishmentIds = groupSchools?.Select(school => school.EstablishmentId).ToArray()
+        var schoolEstablishmentIds = groupSchools
+            ?.Select(school => school.EstablishmentId)
+            .ToArray()
             ?? [];
 
         var showSelectSelfAssessmentToSubmit = await HasOutstandingSelfAssessmentsAsync(
-            establishmentIds,
+            schoolEstablishmentIds,
             sections
         );
 
         var contactLink = await ContentfulService.GetLinkByIdAsync(_contactOptions.LinkId);
 
-        var schoolEstablishmentIds = groupSchools.Select(s => s.EstablishmentId);
         var inProgressOrCompletedRecommendationCounts =
             await _recommendationService.GetInProgressOrCompletedRecommendationCounts(
                 schoolEstablishmentIds
@@ -227,9 +228,9 @@ public class GroupsViewBuilder(
         viewModel.CategorySlug = categorySlug;
         viewModel.RecommendationChunk = recommendationChunk;
 
-        viewModel.ErrorMessages = controller
-            .ModelState.Values.SelectMany(value => value.Errors.Select(err => err.ErrorMessage))
-            .ToArray();
+        viewModel.ErrorMessages = controller.ModelState.Values.SelectMany(value =>
+            value.Errors.Select(err => err.ErrorMessage)
+        );
 
         return controller.View(SelectSchoolsToUpdateStatusViewName, viewModel);
     }
@@ -243,7 +244,7 @@ public class GroupsViewBuilder(
     {
         var categorySlug = controller.RouteData.Values["categorySlug"]?.ToString();
 
-        if (viewModel?.SelectedSchoolsRefs == null || viewModel.SelectedSchoolsRefs.Count == 0)
+        if (viewModel?.SessionSchools == null || viewModel.SessionSchools.Count() == 0)
         {
             return await RouteToSelectSchoolsToUpdateStatusViewModelAsync(
                 controller,
@@ -264,12 +265,7 @@ public class GroupsViewBuilder(
                 $"Could not find recommendation for slug {recommendationSlug}"
             );
 
-        var schools = await _establishmentService.GetEstablishmentsByReferencesAsync(
-            viewModel.SelectedSchoolsRefs
-        );
-
-        await SetSelectedSchoolsFromRefsAsync(viewModel.SelectedSchoolsRefs);
-
+        await CurrentUser.SetSelectedSchoolsAsync(viewModel);
         var selectedSchools = await GetSelectedSchoolsWithSubmissionStatuses(section);
 
         foreach (var selectedSchool in selectedSchools)
@@ -289,7 +285,6 @@ public class GroupsViewBuilder(
         viewModel.Section = section;
         viewModel.SectionSlug = sectionSlug;
         viewModel.CategorySlug = categorySlug;
-        viewModel.SelectedSchoolNames = schools.Select(s => s.OrgName).ToList();
 
         controller.ViewData[StatePassingMechanismConstants.Title] =
             "Select status for recommendation";
@@ -439,7 +434,7 @@ public class GroupsViewBuilder(
             ? viewModel.PresentedSchoolRefs
             : viewModel.SelectedSchoolsRefs;
 
-        await SetSelectedSchoolsFromRefsAsync(selectedRefs);
+        await CurrentUser.SetSelectedSchoolsAsync(viewModel.SelectedSchoolsRefs);
 
         List<SelectedEstablishmentDataModel> selectedSchools =
             await GetSelectedSchoolsWithSubmissionStatuses(section);
@@ -590,7 +585,6 @@ public class GroupsViewBuilder(
                 new GroupsSelectStatusToUpdateViewModel
                 {
                     SelectedStatusKey = newStatus.Value,
-                    SelectedSchoolsRefs = viewModel.SelectedSchoolsRefs,
                     StatusErrorMessage =
                         "There was a problem updating the recommendation status. Try again.",
                 }
@@ -648,43 +642,6 @@ public class GroupsViewBuilder(
         var totalRequiredSchoolSections = establishmentIds.Length * requiredSectionIds.Count;
 
         return completedSchoolSections < totalRequiredSchoolSections;
-    }
-
-    /// <summary>
-    /// Validates the URNs submitted from a "select schools" form against the user's group
-    /// and stores the matching schools as the user's selected schools.
-    /// </summary>
-    /// <exception cref="InvalidDataException">
-    /// No URNs were supplied, or at least one is not a school within the user's group.
-    /// </exception>
-    private async Task SetSelectedSchoolsFromRefsAsync(IEnumerable<string> selectedSchoolRefs)
-    {
-        var refs = selectedSchoolRefs
-            .Where(urn => !string.IsNullOrWhiteSpace(urn))
-            .Distinct()
-            .ToList();
-
-        var groupSchoolsByUrn = (await CurrentUser.GetGroupSchoolsAsync())
-            .GroupBy(school => school.Urn)
-            .ToDictionary(group => group.Key, group => group.First());
-
-        if (refs.Count == 0 || refs.Any(urn => !groupSchoolsByUrn.ContainsKey(urn)))
-        {
-            throw new InvalidDataException(
-                "One or more selected schools are not within the user's group"
-            );
-        }
-
-        var selectedSchools = refs.Select(urn => groupSchoolsByUrn[urn])
-            .Select(school => new SelectedEstablishmentDataModel
-            {
-                EstablishmentId = school.EstablishmentId,
-                Urn = school.Urn,
-                Name = school.Name,
-            })
-            .ToList();
-
-        await CurrentUser.SetSelectedSchoolsAsync(selectedSchools);
     }
 
     private async Task<

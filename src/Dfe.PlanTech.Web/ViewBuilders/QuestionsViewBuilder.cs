@@ -312,9 +312,7 @@ public class QuestionsViewBuilder(
         string sectionSlug
     )
     {
-        var focusedEstablishmentId = (
-            await CurrentUser.GetFocusedEstablishmentAsync()
-        ).EstablishmentId;
+        var focusedEstablishmentId = (await CurrentUser.GetFocusedSchoolAsync()).EstablishmentId;
         var section = await ContentfulService.GetSectionBySlugAsync(sectionSlug)
             ?? throw new ContentfulDataUnavailableException(
                 $"Could not find section for slug {sectionSlug}"
@@ -371,9 +369,7 @@ public class QuestionsViewBuilder(
         bool isObsoleteSubmissionFlow
     )
     {
-        var focusedEstablishmentId = (
-            await CurrentUser.GetFocusedEstablishmentAsync()
-        ).EstablishmentId;
+        var focusedEstablishmentId = (await CurrentUser.GetFocusedSchoolAsync()).EstablishmentId;
         var section = await ContentfulService.GetSectionBySlugAsync(sectionSlug)
             ?? throw new ContentfulDataUnavailableException(
                 $"Could not find interstitial page for section {sectionSlug}"
@@ -401,7 +397,7 @@ public class QuestionsViewBuilder(
         string sectionSlug
     )
     {
-        var focusedEstablishment = await CurrentUser.GetFocusedEstablishmentAsync();
+        var focusedEstablishment = await CurrentUser.GetFocusedSchoolAsync();
         var focusedEstablishmentId = focusedEstablishment?.EstablishmentId
             ?? throw new InvalidOperationException("User has no focused school");
 

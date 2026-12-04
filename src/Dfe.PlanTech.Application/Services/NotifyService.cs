@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.RegularExpressions;
 using Dfe.PlanTech.Application.Rendering.Markdown;
 using Dfe.PlanTech.Application.Services.Interfaces;
 using Dfe.PlanTech.Application.Workflows.Interfaces;
@@ -7,8 +9,6 @@ using Dfe.PlanTech.Core.DataTransferObjects.Sql;
 using Dfe.PlanTech.Core.Enums;
 using Dfe.PlanTech.Core.Extensions;
 using Dfe.PlanTech.Core.Models;
-using System.Text;
-using System.Text.RegularExpressions;
 
 namespace Dfe.PlanTech.Application.Services;
 
@@ -35,7 +35,10 @@ public class NotifyService(INotifyWorkflow notifyWorkflow) : INotifyService
             { NotifyConstants.PlaceholderStandardName, categoryName.ToLowerInvariant() },
             { NotifyConstants.PlaceholderUserMessage, userMessage },
             { NotifyConstants.PlaceholderRecommendationName, recommendationHeader },
-            { NotifyConstants.PlaceholderRecommendationStatus, recommendationStatus.GetDisplayName() },
+            {
+                NotifyConstants.PlaceholderRecommendationStatus,
+                recommendationStatus.GetDisplayName()
+            },
             { NotifyConstants.PlaceholderRecommendationMarkdown, recommendationMarkdown },
         };
 

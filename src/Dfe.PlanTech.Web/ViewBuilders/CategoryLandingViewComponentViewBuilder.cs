@@ -23,17 +23,17 @@ public class CategoryLandingViewComponentViewBuilder(
     : BaseViewBuilder(logger, contentfulService, currentUser),
         ICategoryLandingViewComponentViewBuilder
 {
-    private readonly ISubmissionService _submissionService =
-        submissionService ?? throw new ArgumentNullException(nameof(submissionService));
-    private readonly IUserService _userService =
-        userService ?? throw new ArgumentNullException(nameof(userService));
+    private readonly ISubmissionService _submissionService = submissionService
+        ?? throw new ArgumentNullException(nameof(submissionService));
+    private readonly IUserService _userService = userService
+        ?? throw new ArgumentNullException(nameof(userService));
     private readonly IUserActionTrackingService _userActionTrackingService =
         userActionTrackingService
         ?? throw new ArgumentNullException(nameof(userActionTrackingService));
-    private readonly IEstablishmentService _establishmentService =
-        establishmentService ?? throw new ArgumentNullException(nameof(establishmentService));
-    private readonly IGroupService _groupService =
-        groupService ?? throw new ArgumentNullException(nameof(groupService));
+    private readonly IEstablishmentService _establishmentService = establishmentService
+        ?? throw new ArgumentNullException(nameof(establishmentService));
+    private readonly IGroupService _groupService = groupService
+        ?? throw new ArgumentNullException(nameof(groupService));
 
     private const string CategoryLandingSectionAssessmentLink =
         "Components/CategoryLanding/SectionAssessmentLink";
@@ -77,9 +77,7 @@ public class CategoryLandingViewComponentViewBuilder(
         bool print
     )
     {
-        var focusedEstablishmentId = (
-            await CurrentUser.GetFocusedEstablishmentAsync()
-        ).EstablishmentId;
+        var focusedEstablishmentId = (await CurrentUser.GetFocusedSchoolAsync()).EstablishmentId;
 
         List<SqlSectionStatusDto> sectionStatuses = [];
         string? progressRetrievalErrorMessage = null;
@@ -318,12 +316,11 @@ public class CategoryLandingViewComponentViewBuilder(
                 );
             }
 
-            var latestResponses =
-                await _submissionService.GetLatestSubmissionResponsesModel(
-                    establishmentId,
-                    section,
-                    status: SubmissionStatus.CompleteReviewed
-                )
+            var latestResponses = await _submissionService.GetLatestSubmissionResponsesModel(
+                establishmentId,
+                section,
+                status: SubmissionStatus.CompleteReviewed
+            )
                 ?? throw new DatabaseException(
                     $"Could not find user's answers for section {section.Name}"
                 );

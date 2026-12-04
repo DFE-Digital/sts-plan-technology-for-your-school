@@ -13,7 +13,7 @@
         }
     };
 
-    var focusedEstablishment = await CurrentUser.GetFocusedEstablishmentAsync();
+    var focusedEstablishment = await CurrentUser.GetFocusedSchoolAsync();
     if (Model.Context == CategoryLandingContext.MAT)
     {
         breadcrumbs.Add(new BreadcrumbItemViewModel

@@ -206,6 +206,7 @@ public class GroupsController : BaseController<GroupsController>
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(sectionSlug);
         ArgumentNullException.ThrowIfNullOrWhiteSpace(recommendationSlug);
+        ArgumentNullException.ThrowIfNull(viewModel.SelectedSchoolsRefs);
 
         await _groupSelectSchoolsToUpdateStatusValidator.ValidateSelectionAsync(
             viewModel,
@@ -222,10 +223,13 @@ public class GroupsController : BaseController<GroupsController>
             );
         }
 
+        await _currentUser.SetSelectedSchoolsAsync(viewModel.SelectedSchoolsRefs);
+        var selectedSchoolsJson = await _currentUser.GetSelectedSchoolsJson();
+
         var updateStatusVm = new GroupsSelectStatusToUpdateViewModel
         {
             SelectedStatusKey = RecommendationStatus.NotStarted,
-            SelectedSchoolsRefs = viewModel.SelectedSchoolsRefs,
+            SessionSchoolsJson = selectedSchoolsJson,
         };
 
         return await _groupsViewBuilder.RouteToSelectStatusToUpdateViewModelAsync(
@@ -256,6 +260,8 @@ public class GroupsController : BaseController<GroupsController>
                 recommendationSlug
             );
         }
+
+        await _currentUser.SetSelectedSchoolsAsync(inputViewModel);
 
         return await _groupsViewBuilder.UpdateSchoolsRecommendationStatusAsync(
             this,
@@ -290,7 +296,7 @@ public class GroupsController : BaseController<GroupsController>
     public async Task<IActionResult> SelectSchool(string schoolUrn, string schoolName)
     {
         await _currentUser.SetFocusedEstablishmentAsync(schoolUrn, schoolName);
-        var focusedSchool = await _currentUser.GetFocusedEstablishmentAsync();
+        var focusedSchool = await _currentUser.GetFocusedSchoolAsync();
 
         await _groupsViewBuilder.RecordGroupSelectionAsync(
             focusedSchool!.EstablishmentId,

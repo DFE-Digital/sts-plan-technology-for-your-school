@@ -1,3 +1,4 @@
+using Dfe.PlanTech.Application.Providers.Interfaces;
 using Dfe.PlanTech.Core.Enums;
 using Dfe.PlanTech.Web.Attributes;
 using Dfe.PlanTech.Web.ViewBuilders.Interfaces;
@@ -12,9 +13,13 @@ namespace Dfe.PlanTech.Web.Controllers;
 [Route("/")]
 public class RecommendationsController(
     ILogger<RecommendationsController> logger,
+    ICurrentUserProvider currentUser,
     IRecommendationsViewBuilder recommendationsViewBuilder
 ) : BaseController<RecommendationsController>(logger)
 {
+    private readonly ICurrentUserProvider _currentUser = currentUser
+        ?? throw new ArgumentNullException(nameof(currentUser));
+
     private readonly IRecommendationsViewBuilder _recommendationsViewBuilder =
         recommendationsViewBuilder
         ?? throw new ArgumentNullException(nameof(recommendationsViewBuilder));
@@ -152,6 +157,8 @@ public class RecommendationsController(
                 chunkSlug
             );
         }
+
+        await _currentUser.SetSelectedSchoolsAsync(inputModel);
 
         return await _recommendationsViewBuilder.UpdateRecommendationStatusAsync(
             this,

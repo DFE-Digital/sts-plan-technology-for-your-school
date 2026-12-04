@@ -1,8 +1,10 @@
+using Dfe.PlanTech.Application.Providers.Interfaces;
 using Dfe.PlanTech.Core.Constants;
 using Dfe.PlanTech.Core.Exceptions;
 using Dfe.PlanTech.Web.Attributes;
 using Dfe.PlanTech.Web.Handlers;
 using Dfe.PlanTech.Web.ViewBuilders.Interfaces;
+using Dfe.PlanTech.Web.ViewModels.Inputs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,20 +15,22 @@ namespace Dfe.PlanTech.Web.Controllers;
 [Route("/")]
 public class ReviewAnswersController(
     ILogger<ReviewAnswersController> logger,
-    IUserJourneyMissingContentExceptionHandler userJourneyMissingContentExceptionHandler,
+    ICurrentUserProvider currentUser,
     IReviewAnswersViewBuilder reviewAnswersViewBuilder,
-    ISelfAssessmentSummaryViewBuilder selfAssessmentSummaryViewBuilder
+    ISelfAssessmentSummaryViewBuilder selfAssessmentSummaryViewBuilder,
+    IUserJourneyMissingContentExceptionHandler userJourneyMissingContentExceptionHandler
 ) : BaseController<ReviewAnswersController>(logger)
 {
-    private readonly IUserJourneyMissingContentExceptionHandler _userJourneyMissingContentExceptionHandler =
-        userJourneyMissingContentExceptionHandler
-        ?? throw new ArgumentNullException(nameof(userJourneyMissingContentExceptionHandler));
-    private readonly IReviewAnswersViewBuilder _reviewAnswersViewBuilder =
-        reviewAnswersViewBuilder
+    private readonly ICurrentUserProvider _currentUser = currentUser
+        ?? throw new ArgumentNullException(nameof(currentUser));
+    private readonly IReviewAnswersViewBuilder _reviewAnswersViewBuilder = reviewAnswersViewBuilder
         ?? throw new ArgumentNullException(nameof(reviewAnswersViewBuilder));
     private readonly ISelfAssessmentSummaryViewBuilder _selfAssessmentSummaryViewBuilder =
         selfAssessmentSummaryViewBuilder
         ?? throw new ArgumentNullException(nameof(selfAssessmentSummaryViewBuilder));
+    private readonly IUserJourneyMissingContentExceptionHandler _userJourneyMissingContentExceptionHandler =
+        userJourneyMissingContentExceptionHandler
+        ?? throw new ArgumentNullException(nameof(userJourneyMissingContentExceptionHandler));
 
     [HttpGet($"{{categorySlug}}/{{sectionSlug}}/{UrlConstants.CheckAnswersSlug}")]
     public async Task<IActionResult> CheckAnswers(string categorySlug, string sectionSlug)
@@ -78,25 +82,19 @@ public class ReviewAnswersController(
         }
     }
 
-    [HttpPost("ConfirmCheckAnswers")]
+    [HttpPost($"{{categorySlug}}/{{sectionSlug}}/{UrlConstants.ConfirmAnswersSlug}")]
     public async Task<IActionResult> ConfirmCheckAnswers(
         string categorySlug,
         string sectionSlug,
-        string sectionName
+        ConfirmCheckAnswersInputViewModel inputModel
     )
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(categorySlug);
         ArgumentNullException.ThrowIfNullOrWhiteSpace(sectionSlug);
-        ArgumentNullException.ThrowIfNullOrWhiteSpace(sectionName);
 
-        TempData[StatePassingMechanismConstants.SectionName] = sectionName;
+        await _currentUser.SetSelectedSchoolsAsync(inputModel);
 
-        return await _reviewAnswersViewBuilder.ConfirmCheckAnswers(
-            this,
-            categorySlug,
-            sectionSlug,
-            sectionName
-        );
+        return await _reviewAnswersViewBuilder.ConfirmCheckAnswers(this, categorySlug, sectionSlug);
     }
 
     [HttpGet("school/{categorySlug}/{sectionSlug}/self-assessment/summary")]

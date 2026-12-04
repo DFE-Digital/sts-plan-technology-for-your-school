@@ -21,7 +21,6 @@ public interface IReviewAnswersViewBuilder
     Task<IActionResult> ConfirmCheckAnswers(
         Controller controller,
         string categorySlug,
-        string sectionSlug,
-        string sectionName
+        string sectionSlug
     );
 }
