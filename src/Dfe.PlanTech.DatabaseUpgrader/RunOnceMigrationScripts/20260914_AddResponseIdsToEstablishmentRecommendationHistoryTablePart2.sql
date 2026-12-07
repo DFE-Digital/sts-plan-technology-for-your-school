@@ -75,7 +75,10 @@ FROM
 	JOIN migration.sectionQuestion msq ON msq.sectionRef = qs.sectionId
 	JOIN migration.question mq ON
 		mq.contentfulRef = msq.questionRef
-		AND mq.internalName LIKE '%question ' + CAST(qs.[order] AS NVARCHAR(50)) + '%'
+    AND (mq.internalName + ' ') LIKE
+    '%question ' +
+    CAST(qs.[order] AS NVARCHAR(50)) +
+    '[^0-9]%'
 	JOIN dbo.recommendation rec ON rec.questionContentfulRef = mq.contentfulRef
 ORDER BY
 	msq.sectionRef,
@@ -104,7 +107,7 @@ INTO
 	temp.responseErhMap
 FROM
 	temp.submissionResponseQuestions trd
-	JOIN temp.questionRecommendationMap tqrm ON tqrm.questionId = trd.questionId
+    JOIN temp.questionRecommendationMap tqrm ON tqrm.questionId = trd.questionId AND tqrm.sectionRef = trd.sectionId
 	JOIN dbo.recommendation rec ON rec.id = tqrm.recommendationId
 	JOIN dbo.establishmentRecommendationHistory erh ON
 		erh.establishmentId = trd.establishmentId
