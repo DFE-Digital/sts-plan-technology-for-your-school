@@ -34,6 +34,7 @@ public class UpdateRecommendationStatusTests : RecommendationsControllerTestBase
 
         // Assert
         Assert.Same(expectedResult, result);
+        await _currentUserProvider.Received(1).SetSelectedSchoolsAsync(inputModel);
     }
 
     [Fact]
@@ -64,6 +65,11 @@ public class UpdateRecommendationStatusTests : RecommendationsControllerTestBase
 
         // Assert
         Assert.Same(expectedResult, result);
+        await _currentUserProvider
+            .DidNotReceiveWithAnyArgs()
+            .SetSelectedSchoolsAsync(
+                default(Dfe.PlanTech.Core.Models.FocusedAndSelectedSchoolsModel)!
+            );
         await _recommendationsViewBuilder
             .DidNotReceiveWithAnyArgs()
             .UpdateRecommendationStatusAsync(default!, default!, default!, default!, default!);

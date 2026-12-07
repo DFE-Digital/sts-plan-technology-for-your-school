@@ -24,7 +24,7 @@ public class UpdateRecommendationStatusAsyncTests : RecommendationsViewBuilderTe
             null,
             SectionIncludeLevel
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act & Assert
@@ -49,7 +49,7 @@ public class UpdateRecommendationStatusAsyncTests : RecommendationsViewBuilderTe
             new QuestionnaireSectionEntryBuilder().Build(),
             SectionIncludeLevel
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act & Assert
@@ -77,7 +77,7 @@ public class UpdateRecommendationStatusAsyncTests : RecommendationsViewBuilderTe
             new QuestionnaireSectionEntryBuilder().Build(),
             SectionIncludeLevel
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _recommendationService
             .GetRecommendationHistoryAsync("chunk-2", FocusedEstablishmentId)
             .Returns([
@@ -113,7 +113,7 @@ public class UpdateRecommendationStatusAsyncTests : RecommendationsViewBuilderTe
             new QuestionnaireSectionEntryBuilder().Build(),
             SectionIncludeLevel
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _recommendationService
             .GetRecommendationHistoryAsync("chunk-2", FocusedEstablishmentId)
             .Returns([]);
@@ -302,7 +302,7 @@ public class UpdateRecommendationStatusAsyncTests : RecommendationsViewBuilderTe
             new QuestionnaireSectionEntryBuilder().Build(),
             SectionIncludeLevel
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _currentUserProvider.UserId.Returns(CurrentUserId);
         _currentUserProvider
             .GetUserEstablishmentAsync()
@@ -422,7 +422,7 @@ public class UpdateRecommendationStatusAsyncTests : RecommendationsViewBuilderTe
 
     private void ArrangeStatusChangeToComplete()
     {
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _currentUserProvider.UserId.Returns(CurrentUserId);
         _currentUserProvider
             .GetUserEstablishmentAsync()

@@ -193,7 +193,7 @@ public class BaseViewBuilderTests
             .WithName("Ogdenville Primary")
             .Build();
         _currentUser.CanSelectSchools.Returns(false);
-        _currentUser.GetFocusedEstablishmentAsync().Returns(focusedSchool);
+        _currentUser.GetFocusedSchoolAsync().Returns(focusedSchool);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act

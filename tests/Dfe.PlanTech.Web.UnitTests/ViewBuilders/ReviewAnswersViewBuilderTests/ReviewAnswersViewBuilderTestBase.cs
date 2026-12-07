@@ -31,7 +31,7 @@ public abstract class ReviewAnswersViewBuilderTestBase
 
     protected void ArrangeFocusedEstablishment() =>
         _currentUserProvider
-            .GetFocusedEstablishmentAsync()
+            .GetFocusedSchoolAsync()
             .Returns(
                 new SelectedEstablishmentDataModelBuilder()
                     .WithEstablishmentId(FocusedEstablishmentId)

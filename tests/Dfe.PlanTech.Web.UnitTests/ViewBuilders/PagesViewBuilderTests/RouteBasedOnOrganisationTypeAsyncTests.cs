@@ -28,7 +28,7 @@ public class RouteBasedOnOrganisationTypeAsyncTests : PagesViewBuilderTestBase
         _currentUser.IsAuthenticated.Returns(true);
         _currentUser.IsMat.Returns(true);
         _currentUser.CanSelectSchools.Returns(true);
-        _currentUser.GetFocusedEstablishmentAsync().Returns((SelectedEstablishmentDataModel?)null);
+        _currentUser.GetFocusedSchoolAsync().Returns((SelectedEstablishmentDataModel?)null);
         var controller = new TestController();
         var systemUnderTest = CreateSystemUnderTest();
 
@@ -49,7 +49,7 @@ public class RouteBasedOnOrganisationTypeAsyncTests : PagesViewBuilderTestBase
         _currentUser.IsAuthenticated.Returns(true);
         _currentUser.IsMat.Returns(true);
         _currentUser.CanSelectSchools.Returns(true);
-        _currentUser.GetFocusedEstablishmentAsync().Returns(focusedSchool);
+        _currentUser.GetFocusedSchoolAsync().Returns(focusedSchool);
         var controller = new TestController();
         var systemUnderTest = CreateSystemUnderTest();
 
@@ -72,7 +72,7 @@ public class RouteBasedOnOrganisationTypeAsyncTests : PagesViewBuilderTestBase
         _currentUser.IsAuthenticated.Returns(true);
         _currentUser.IsSchool.Returns(true);
         _currentUser.CanSelectSchools.Returns(false);
-        _currentUser.GetFocusedEstablishmentAsync().Returns(focusedSchool);
+        _currentUser.GetFocusedSchoolAsync().Returns(focusedSchool);
         var controller = new TestController();
         var systemUnderTest = CreateSystemUnderTest();
 
@@ -91,7 +91,7 @@ public class RouteBasedOnOrganisationTypeAsyncTests : PagesViewBuilderTestBase
         var page = BuildPage();
         _currentUser.IsAuthenticated.Returns(false);
         _currentUser.CanSelectSchools.Returns(false);
-        _currentUser.GetFocusedEstablishmentAsync().Returns((SelectedEstablishmentDataModel?)null);
+        _currentUser.GetFocusedSchoolAsync().Returns((SelectedEstablishmentDataModel?)null);
         var controller = new TestController();
         var systemUnderTest = CreateSystemUnderTest();
 
@@ -111,7 +111,7 @@ public class RouteBasedOnOrganisationTypeAsyncTests : PagesViewBuilderTestBase
         _currentUser.IsAuthenticated.Returns(true);
         _currentUser.IsMat.Returns(true);
         _currentUser.CanSelectSchools.Returns(true);
-        _currentUser.GetFocusedEstablishmentAsync().Returns((SelectedEstablishmentDataModel?)null);
+        _currentUser.GetFocusedSchoolAsync().Returns((SelectedEstablishmentDataModel?)null);
         var controller = new TestController();
         var systemUnderTest = CreateSystemUnderTest();
 
@@ -131,7 +131,7 @@ public class RouteBasedOnOrganisationTypeAsyncTests : PagesViewBuilderTestBase
         _currentUser.IsAuthenticated.Returns(true);
         _currentUser.IsMat.Returns(true);
         _currentUser.CanSelectSchools.Returns(true);
-        _currentUser.GetFocusedEstablishmentAsync().Returns((SelectedEstablishmentDataModel?)null);
+        _currentUser.GetFocusedSchoolAsync().Returns((SelectedEstablishmentDataModel?)null);
         var controller = new TestController();
         var systemUnderTest = CreateSystemUnderTest();
 
@@ -153,7 +153,7 @@ public class RouteBasedOnOrganisationTypeAsyncTests : PagesViewBuilderTestBase
         _currentUser.IsAuthenticated.Returns(true);
         _currentUser.IsMat.Returns(false);
         _currentUser.CanSelectSchools.Returns(true);
-        _currentUser.GetFocusedEstablishmentAsync().Returns((SelectedEstablishmentDataModel?)null);
+        _currentUser.GetFocusedSchoolAsync().Returns((SelectedEstablishmentDataModel?)null);
         var controller = new TestController();
         var systemUnderTest = CreateSystemUnderTest();
 
@@ -174,7 +174,7 @@ public class RouteBasedOnOrganisationTypeAsyncTests : PagesViewBuilderTestBase
         _currentUser.IsMat.Returns(true);
         _currentUser.CanSelectSchools.Returns(true);
         _currentUser
-            .GetFocusedEstablishmentAsync()
+            .GetFocusedSchoolAsync()
             .Returns(new SelectedEstablishmentDataModelBuilder().Build());
         var controller = new TestController();
         var systemUnderTest = CreateSystemUnderTest();
@@ -197,7 +197,7 @@ public class RouteBasedOnOrganisationTypeAsyncTests : PagesViewBuilderTestBase
         _currentUser.IsMat.Returns(true);
         _currentUser.CanSelectSchools.Returns(true);
         _currentUser
-            .GetFocusedEstablishmentAsync()
+            .GetFocusedSchoolAsync()
             .Returns(new SelectedEstablishmentDataModelBuilder().Build());
         var controller = new TestController();
         var systemUnderTest = CreateSystemUnderTest();
@@ -220,7 +220,7 @@ public class RouteBasedOnOrganisationTypeAsyncTests : PagesViewBuilderTestBase
         _currentUser.IsMat.Returns(false);
         _currentUser.CanSelectSchools.Returns(false);
         _currentUser
-            .GetFocusedEstablishmentAsync()
+            .GetFocusedSchoolAsync()
             .Returns(new SelectedEstablishmentDataModelBuilder().Build());
         var controller = new TestController();
         var systemUnderTest = CreateSystemUnderTest();
@@ -242,7 +242,7 @@ public class RouteBasedOnOrganisationTypeAsyncTests : PagesViewBuilderTestBase
         _currentUser.IsAuthenticated.Returns(true);
         _currentUser.IsMat.Returns(true);
         _currentUser.CanSelectSchools.Returns(true);
-        _currentUser.GetFocusedEstablishmentAsync().Returns((SelectedEstablishmentDataModel?)null);
+        _currentUser.GetFocusedSchoolAsync().Returns((SelectedEstablishmentDataModel?)null);
         var controller = new TestController();
         var systemUnderTest = CreateSystemUnderTest();
 
@@ -452,7 +452,7 @@ public class RouteBasedOnOrganisationTypeAsyncTests : PagesViewBuilderTestBase
             .WithUrn("123456")
             .Build();
         _currentUser.IsAuthenticated.Returns(true);
-        _currentUser.GetFocusedEstablishmentAsync().Returns(focusedSchool);
+        _currentUser.GetFocusedSchoolAsync().Returns(focusedSchool);
         var controller = new TestController();
         var systemUnderTest = CreateSystemUnderTest();
 
@@ -474,7 +474,7 @@ public class RouteBasedOnOrganisationTypeAsyncTests : PagesViewBuilderTestBase
         var page = BuildPage(displayOrganisationName: false);
         _currentUser.IsAuthenticated.Returns(true);
         _currentUser
-            .GetFocusedEstablishmentAsync()
+            .GetFocusedSchoolAsync()
             .Returns(new SelectedEstablishmentDataModelBuilder().Build());
         var controller = new TestController();
         var systemUnderTest = CreateSystemUnderTest();
@@ -495,7 +495,7 @@ public class RouteBasedOnOrganisationTypeAsyncTests : PagesViewBuilderTestBase
         // Arrange
         var page = BuildPage(displayOrganisationName: true);
         _currentUser.IsAuthenticated.Returns(false);
-        _currentUser.GetFocusedEstablishmentAsync().Returns((SelectedEstablishmentDataModel?)null);
+        _currentUser.GetFocusedSchoolAsync().Returns((SelectedEstablishmentDataModel?)null);
         var controller = new TestController();
         var systemUnderTest = CreateSystemUnderTest();
 
@@ -520,7 +520,7 @@ public class RouteBasedOnOrganisationTypeAsyncTests : PagesViewBuilderTestBase
         var page = BuildPage(displayOrganisationName: true, requiresAuthorisation: false);
         _currentUser.IsAuthenticated.Returns(true);
         _currentUser.CanSelectSchools.Returns(true);
-        _currentUser.GetFocusedEstablishmentAsync().Returns((SelectedEstablishmentDataModel?)null);
+        _currentUser.GetFocusedSchoolAsync().Returns((SelectedEstablishmentDataModel?)null);
         var controller = new TestController();
         var systemUnderTest = CreateSystemUnderTest();
 

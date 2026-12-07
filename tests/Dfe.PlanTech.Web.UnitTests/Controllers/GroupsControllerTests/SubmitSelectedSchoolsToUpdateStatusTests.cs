@@ -7,6 +7,8 @@ namespace Dfe.PlanTech.Web.UnitTests.Controllers.GroupsControllerTests;
 
 public class SubmitSelectedSchoolsToUpdateStatusTests : GroupsControllerTestBase
 {
+    private const string SessionSchoolsJson = """{"SelectedEstablishmentIds":[100011,100012]}""";
+
     private readonly GroupsSelectSchoolsToUpdateStatusViewModel _viewModel = new()
     {
         SelectedSchoolsRefs = ["100011", "100012"],
@@ -61,6 +63,7 @@ public class SubmitSelectedSchoolsToUpdateStatusTests : GroupsControllerTestBase
         // Arrange
         var expectedResult = new OkResult();
         var systemUnderTest = CreateSystemUnderTest();
+        _currentUserProvider.GetSelectedSchoolsJson().Returns(SessionSchoolsJson);
         _groupsViewBuilder
             .RouteToSelectStatusToUpdateViewModelAsync(
                 systemUnderTest,
@@ -68,10 +71,7 @@ public class SubmitSelectedSchoolsToUpdateStatusTests : GroupsControllerTestBase
                 RecommendationSlug,
                 Arg.Is<GroupsSelectStatusToUpdateViewModel>(statusViewModel =>
                     statusViewModel.SelectedStatusKey == RecommendationStatus.NotStarted
-                    && ReferenceEquals(
-                        statusViewModel.SelectedSchoolsRefs,
-                        _viewModel.SelectedSchoolsRefs
-                    )
+                    && statusViewModel.SessionSchoolsJson == SessionSchoolsJson
                 )
             )
             .Returns(expectedResult);
@@ -85,6 +85,13 @@ public class SubmitSelectedSchoolsToUpdateStatusTests : GroupsControllerTestBase
 
         // Assert
         Assert.Same(expectedResult, result);
+        await _currentUserProvider
+            .Received(1)
+            .SetSelectedSchoolsAsync(
+                Arg.Is<IEnumerable<string>>(refs =>
+                    refs.SequenceEqual(_viewModel.SelectedSchoolsRefs!)
+                )
+            );
     }
 
     [Fact]
@@ -115,5 +122,8 @@ public class SubmitSelectedSchoolsToUpdateStatusTests : GroupsControllerTestBase
         await _groupsViewBuilder
             .DidNotReceiveWithAnyArgs()
             .RouteToSelectStatusToUpdateViewModelAsync(default!, default!, default!, default);
+        await _currentUserProvider
+            .DidNotReceiveWithAnyArgs()
+            .SetSelectedSchoolsAsync(default(IEnumerable<string>)!);
     }
 }

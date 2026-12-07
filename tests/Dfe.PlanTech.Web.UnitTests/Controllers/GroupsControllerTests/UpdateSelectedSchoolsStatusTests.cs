@@ -1,3 +1,4 @@
+using Dfe.PlanTech.Core.Models;
 using Dfe.PlanTech.Web.ViewModels.Inputs;
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
@@ -8,7 +9,7 @@ public class UpdateSelectedSchoolsStatusTests : GroupsControllerTestBase
 {
     private readonly GroupRecommendationInputViewModel _inputViewModel = new()
     {
-        SelectedSchoolsRefs = ["100011", "100012"],
+        SessionSchoolsJson = """{"SelectedEstablishmentIds":[100011,100012]}""",
         SelectedStatus = "Complete",
     };
 
@@ -60,6 +61,7 @@ public class UpdateSelectedSchoolsStatusTests : GroupsControllerTestBase
 
         // Assert
         Assert.Same(expectedResult, result);
+        await _currentUserProvider.Received(1).SetSelectedSchoolsAsync(_inputViewModel);
         await _groupsViewBuilder
             .DidNotReceiveWithAnyArgs()
             .RouteToSelectSchoolsToUpdateStatusViewModelAsync(
@@ -97,5 +99,8 @@ public class UpdateSelectedSchoolsStatusTests : GroupsControllerTestBase
         await _groupsViewBuilder
             .DidNotReceiveWithAnyArgs()
             .UpdateSchoolsRecommendationStatusAsync(default!, default!, default!, default!);
+        await _currentUserProvider
+            .DidNotReceiveWithAnyArgs()
+            .SetSelectedSchoolsAsync(default(FocusedAndSelectedSchoolsModel)!);
     }
 }

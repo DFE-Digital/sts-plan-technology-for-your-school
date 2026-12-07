@@ -279,7 +279,7 @@ public class RouteToShareStandardPageAsyncTests : PagesViewBuilderTestBase
         _notifyService
             .DidNotReceiveWithAnyArgs()
             .SendStandardEmail(default!, default!, default!, default!, default!, default!);
-        await _currentUser.DidNotReceive().GetFocusedEstablishmentAsync();
+        await _currentUser.DidNotReceive().GetFocusedSchoolAsync();
     }
 
     [Fact]
@@ -341,7 +341,7 @@ public class RouteToShareStandardPageAsyncTests : PagesViewBuilderTestBase
 
     private void ArrangeFocusedSchool() =>
         _currentUser
-            .GetFocusedEstablishmentAsync()
+            .GetFocusedSchoolAsync()
             .Returns(
                 new SelectedEstablishmentDataModelBuilder()
                     .WithEstablishmentId(FocusedEstablishmentId)

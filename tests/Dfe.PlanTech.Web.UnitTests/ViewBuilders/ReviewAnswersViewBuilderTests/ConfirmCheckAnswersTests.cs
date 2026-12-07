@@ -1,6 +1,7 @@
 using Dfe.PlanTech.Core.Constants;
 using Dfe.PlanTech.Core.Contentful.Models;
 using Dfe.PlanTech.Core.Enums;
+using Dfe.PlanTech.Core.Exceptions;
 using Dfe.PlanTech.Core.Models;
 using Dfe.PlanTech.Tests.Shared.Builders.Models;
 using Dfe.PlanTech.Tests.Shared.Builders.Sql;
@@ -76,8 +77,7 @@ public class ConfirmCheckAnswersTests : ReviewAnswersViewBuilderTestBase
         var result = await systemUnderTest.ConfirmCheckAnswers(
             controller,
             CategorySlug,
-            SectionSlug,
-            SectionName
+            SectionSlug
         );
 
         // Assert
@@ -112,12 +112,7 @@ public class ConfirmCheckAnswersTests : ReviewAnswersViewBuilderTestBase
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act
-        await systemUnderTest.ConfirmCheckAnswers(
-            new TestController(),
-            CategorySlug,
-            SectionSlug,
-            SectionName
-        );
+        await systemUnderTest.ConfirmCheckAnswers(new TestController(), CategorySlug, SectionSlug);
 
         // Assert
         await _submissionService
@@ -143,12 +138,7 @@ public class ConfirmCheckAnswersTests : ReviewAnswersViewBuilderTestBase
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act
-        await systemUnderTest.ConfirmCheckAnswers(
-            new TestController(),
-            CategorySlug,
-            SectionSlug,
-            SectionName
-        );
+        await systemUnderTest.ConfirmCheckAnswers(new TestController(), CategorySlug, SectionSlug);
 
         // Assert
         await _submissionService
@@ -169,7 +159,6 @@ public class ConfirmCheckAnswersTests : ReviewAnswersViewBuilderTestBase
                 UserId,
                 _section
             );
-        await _currentUserProvider.DidNotReceive().GetFocusedEstablishmentAsync();
     }
 
     [Fact]
@@ -184,12 +173,7 @@ public class ConfirmCheckAnswersTests : ReviewAnswersViewBuilderTestBase
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act
-        await systemUnderTest.ConfirmCheckAnswers(
-            new TestController(),
-            CategorySlug,
-            SectionSlug,
-            SectionName
-        );
+        await systemUnderTest.ConfirmCheckAnswers(new TestController(), CategorySlug, SectionSlug);
 
         // Assert
         await _submissionService
@@ -228,8 +212,7 @@ public class ConfirmCheckAnswersTests : ReviewAnswersViewBuilderTestBase
         var result = await systemUnderTest.ConfirmCheckAnswers(
             controller,
             CategorySlug,
-            SectionSlug,
-            SectionName
+            SectionSlug
         );
 
         // Assert
@@ -251,14 +234,14 @@ public class ConfirmCheckAnswersTests : ReviewAnswersViewBuilderTestBase
         var controller = new TestController();
         ArrangeSelectedSchools();
         ArrangeUserEstablishment(UserEstablishmentId);
+        _contentfulService.GetSectionBySlugAsync(SectionSlug).Returns(_section);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act
         var result = await systemUnderTest.ConfirmCheckAnswers(
             controller,
             CategorySlug,
-            SectionSlug,
-            SectionName
+            SectionSlug
         );
 
         // Assert
@@ -282,7 +265,7 @@ public class ConfirmCheckAnswersTests : ReviewAnswersViewBuilderTestBase
     }
 
     [Fact]
-    public async Task ConfirmCheckAnswers_WhenSectionIsNotFound_LogsErrorAndRedirectsToCheckAnswers()
+    public async Task ConfirmCheckAnswers_WhenSectionIsNotFound_ThrowsContentfulDataUnavailableException()
     {
         // Arrange
         var controller = new TestController();
@@ -294,21 +277,49 @@ public class ConfirmCheckAnswersTests : ReviewAnswersViewBuilderTestBase
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act
-        var result = await systemUnderTest.ConfirmCheckAnswers(
-            controller,
-            CategorySlug,
-            SectionSlug,
-            SectionName
+        var exception = await Assert.ThrowsAsync<ContentfulDataUnavailableException>(() =>
+            systemUnderTest.ConfirmCheckAnswers(controller, CategorySlug, SectionSlug)
         );
 
         // Assert
-        var logRecord = Assert.Single(_logger.Collector.GetSnapshot());
-        Assert.Equal(LogLevel.Error, logRecord.Level);
-        Assert.Equal(
-            $"Could not find section for slug {SectionSlug}",
-            logRecord.Exception?.Message
+        Assert.Equal($"Could not find section for slug {SectionSlug}", exception.Message);
+        Assert.False(controller.TempData.ContainsKey(StatePassingMechanismConstants.ErrorMessage));
+        await _submissionService
+            .DidNotReceiveWithAnyArgs()
+            .ConfirmCheckAnswersAndCreateRecommendationHistoriesAsync(
+                default,
+                default,
+                default,
+                default,
+                default!
+            );
+    }
+
+    [Fact]
+    public async Task ConfirmCheckAnswers_WhenUserIsMatAndHasFocusedSchool_RedirectsToSchoolSelfAssessmentSummary()
+    {
+        // Arrange
+        var controller = new TestController();
+        _currentUserProvider.IsMat.Returns(true);
+        ArrangeFocusedEstablishment();
+        ArrangeUserEstablishment(UserEstablishmentId);
+        _contentfulService.GetSectionBySlugAsync(SectionSlug).Returns(_section);
+        ArrangeInProgressSubmission(FocusedEstablishmentId, FirstSubmissionId);
+        var systemUnderTest = CreateSystemUnderTest();
+
+        // Act
+        var result = await systemUnderTest.ConfirmCheckAnswers(
+            controller,
+            CategorySlug,
+            SectionSlug
         );
-        AssertRedirectedToCheckAnswersWithError(controller, result);
+
+        // Assert
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(
+            nameof(ReviewAnswersController.GetSchoolSelfAssessmentSummary),
+            redirect.ActionName
+        );
     }
 
     [Fact]
@@ -332,8 +343,7 @@ public class ConfirmCheckAnswersTests : ReviewAnswersViewBuilderTestBase
         var result = await systemUnderTest.ConfirmCheckAnswers(
             controller,
             CategorySlug,
-            SectionSlug,
-            SectionName
+            SectionSlug
         );
 
         // Assert
@@ -371,8 +381,7 @@ public class ConfirmCheckAnswersTests : ReviewAnswersViewBuilderTestBase
         var result = await systemUnderTest.ConfirmCheckAnswers(
             controller,
             CategorySlug,
-            SectionSlug,
-            SectionName
+            SectionSlug
         );
 
         // Assert

@@ -21,7 +21,7 @@ public class RouteToSingleRecommendationSchoolTests : RecommendationsViewBuilder
         var category = new QuestionnaireCategoryEntryBuilder().WithHeaderText("Networking").Build();
         var section = new QuestionnaireSectionEntryBuilder().Build();
         ArrangeContentful(category, section, SectionIncludeLevel);
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         var controller = new TestController();
         var systemUnderTest = CreateSystemUnderTest();
 
@@ -63,7 +63,7 @@ public class RouteToSingleRecommendationSchoolTests : RecommendationsViewBuilder
             new QuestionnaireSectionEntryBuilder().Build(),
             SectionIncludeLevel
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act
@@ -91,7 +91,7 @@ public class RouteToSingleRecommendationSchoolTests : RecommendationsViewBuilder
             new QuestionnaireSectionEntryBuilder().Build(),
             SectionIncludeLevel
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act
@@ -123,7 +123,7 @@ public class RouteToSingleRecommendationSchoolTests : RecommendationsViewBuilder
             new QuestionnaireSectionEntryBuilder().Build(),
             SectionIncludeLevel
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _recommendationService
             .GetLatestRecommendationHistoryAsync(FocusedEstablishmentId, "chunk-2")
             .Returns(latestHistory);
@@ -153,7 +153,7 @@ public class RouteToSingleRecommendationSchoolTests : RecommendationsViewBuilder
             new QuestionnaireSectionEntryBuilder().Build(),
             SectionIncludeLevel
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _recommendationService
             .GetLatestRecommendationHistoryAsync(FocusedEstablishmentId, "chunk-2")
             .Returns((SqlEstablishmentRecommendationHistoryDto?)null);
@@ -192,7 +192,7 @@ public class RouteToSingleRecommendationSchoolTests : RecommendationsViewBuilder
             new QuestionnaireSectionEntryBuilder().Build(),
             SectionIncludeLevel
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _recommendationService
             .GetRecommendationHistoryAsync("chunk-2", FocusedEstablishmentId)
             .Returns([novemberEarlier, october, novemberLatest]);
@@ -231,7 +231,7 @@ public class RouteToSingleRecommendationSchoolTests : RecommendationsViewBuilder
             new QuestionnaireSectionEntryBuilder().Build(),
             SectionIncludeLevel
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _recommendationService
             .GetFirstActivityForEstablishmentRecommendationAsync(FocusedEstablishmentId, "chunk-2")
             .Returns(firstActivity);
@@ -260,7 +260,7 @@ public class RouteToSingleRecommendationSchoolTests : RecommendationsViewBuilder
             new QuestionnaireSectionEntryBuilder().Build(),
             SectionIncludeLevel
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         var controller = new TestController();
         controller.TempData[StatePassingMechanismConstants.StatusUpdateSuccessTitle] =
             "Recommendation updated";
@@ -292,7 +292,7 @@ public class RouteToSingleRecommendationSchoolTests : RecommendationsViewBuilder
             new QuestionnaireSectionEntryBuilder().Build(),
             SectionIncludeLevel
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         var expectedStatusOptions = new Dictionary<RecommendationStatus, string>
         {
             [RecommendationStatus.NotStarted] = "Not\u00A0started",
@@ -331,7 +331,7 @@ public class RouteToSingleRecommendationSchoolTests : RecommendationsViewBuilder
             new QuestionnaireSectionEntryBuilder().WithCoreRecommendations(chunk).Build(),
             SectionIncludeLevel
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act
@@ -369,7 +369,7 @@ public class RouteToSingleRecommendationSchoolTests : RecommendationsViewBuilder
             new QuestionnaireSectionEntryBuilder().Build(),
             SectionIncludeLevel
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act
@@ -395,7 +395,7 @@ public class RouteToSingleRecommendationSchoolTests : RecommendationsViewBuilder
             new QuestionnaireSectionEntryBuilder().Build(),
             SectionIncludeLevel
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act & Assert
@@ -419,7 +419,7 @@ public class RouteToSingleRecommendationSchoolTests : RecommendationsViewBuilder
             new QuestionnaireSectionEntryBuilder().Build(),
             SectionIncludeLevel
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act & Assert
@@ -446,7 +446,7 @@ public class RouteToSingleRecommendationSchoolTests : RecommendationsViewBuilder
             null,
             SectionIncludeLevel
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act & Assert
@@ -470,7 +470,7 @@ public class RouteToSingleRecommendationSchoolTests : RecommendationsViewBuilder
             new QuestionnaireSectionEntryBuilder().Build(),
             SectionIncludeLevel
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act & Assert

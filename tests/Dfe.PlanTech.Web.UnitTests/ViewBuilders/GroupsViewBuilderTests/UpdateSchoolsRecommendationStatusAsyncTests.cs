@@ -20,12 +20,13 @@ public class UpdateSchoolsRecommendationStatusAsyncTests : GroupsViewBuilderTest
     private const int UserId = 7;
     private const int TrustEstablishmentId = 500;
     private const string Notes = "Reviewed on site";
+    private const string SessionSchoolsJson = """{"SelectedEstablishmentIds":[11,12]}""";
 
     private readonly TestController _controller = new();
 
     private readonly GroupRecommendationInputViewModel _inputViewModel = new()
     {
-        SelectedSchoolsRefs = ["100011", "100012"],
+        SessionSchoolsJson = SessionSchoolsJson,
         SelectedStatus = "Complete",
         Notes = Notes,
     };
@@ -272,7 +273,7 @@ public class UpdateSchoolsRecommendationStatusAsyncTests : GroupsViewBuilderTest
             viewModel.StatusErrorMessage
         );
         Assert.Equal(RecommendationStatus.Complete, viewModel.SelectedStatusKey);
-        Assert.Equal(["100011", "100012"], viewModel.SelectedSchoolsRefs);
+        Assert.Equal(SessionSchoolsJson, viewModel.SessionSchoolsJson);
     }
 
     [Fact]
@@ -325,8 +326,5 @@ public class UpdateSchoolsRecommendationStatusAsyncTests : GroupsViewBuilderTest
             .Returns(
                 new List<SelectedEstablishmentDataModel> { _oakfieldPrimary, _riverbankPrimary }
             );
-        _establishmentService
-            .GetEstablishmentsByReferencesAsync(Arg.Any<IEnumerable<string>>())
-            .Returns(new List<SqlEstablishmentDto>());
     }
 }

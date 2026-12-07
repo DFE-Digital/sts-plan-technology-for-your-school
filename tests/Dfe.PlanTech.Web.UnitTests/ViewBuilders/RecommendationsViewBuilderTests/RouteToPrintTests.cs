@@ -118,7 +118,7 @@ public class RouteToPrintTests : RecommendationsViewBuilderTestBase
         Assert.Equal(SecondChunkSlug, chunk.Slug);
         Assert.Equal("Second chunk", chunk.Header);
         Assert.Equal("text-body-2", Assert.Single(chunk.Content).Id);
-        await _currentUserProvider.DidNotReceive().GetFocusedEstablishmentAsync();
+        await _currentUserProvider.DidNotReceive().GetFocusedSchoolAsync();
     }
 
     [Fact]
@@ -153,7 +153,7 @@ public class RouteToPrintTests : RecommendationsViewBuilderTestBase
         Assert.Null(viewModel.CurrentChunkCount);
         Assert.Equal(3, viewModel.TotalChunks);
         Assert.Equal(SecondChunkSlug, viewModel.OriginatingSlug);
-        await _currentUserProvider.DidNotReceive().GetFocusedEstablishmentAsync();
+        await _currentUserProvider.DidNotReceive().GetFocusedSchoolAsync();
     }
 
     [Fact]
@@ -233,7 +233,7 @@ public class RouteToPrintTests : RecommendationsViewBuilderTestBase
 
     private void ArrangeCompleteReviewedSubmission(QuestionnaireSectionEntry section)
     {
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _submissionService
             .GetSubmissionRoutingDataAsync(
                 FocusedEstablishmentId,

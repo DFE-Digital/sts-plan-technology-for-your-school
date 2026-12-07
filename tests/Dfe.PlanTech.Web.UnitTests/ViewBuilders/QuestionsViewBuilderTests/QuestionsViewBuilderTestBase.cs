@@ -73,7 +73,7 @@ public abstract class QuestionsViewBuilderTestBase
             Questions = [_firstQuestion, _secondQuestion],
         };
 
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(_focusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(_focusedEstablishment);
         _contentfulService.GetSectionBySlugAsync(SectionSlug).Returns(_section);
     }
 

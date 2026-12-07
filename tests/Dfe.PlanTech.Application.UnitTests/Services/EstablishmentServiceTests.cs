@@ -211,4 +211,27 @@ public class EstablishmentServiceTests
                 )
             );
     }
+
+    [Fact]
+    public async Task GetEstablishmentsByIdsAsync_WhenEstablishmentsExist_ReturnsWorkflowResult()
+    {
+        // Arrange
+        IEnumerable<SqlEstablishmentDto> expectedEstablishments =
+        [
+            new SqlEstablishmentDtoBuilder().WithId(701).Build(),
+            new SqlEstablishmentDtoBuilder().WithId(702).Build(),
+        ];
+        _establishmentWorkflow
+            .GetEstablishmentsByIdsAsync(
+                Arg.Is<IEnumerable<int>>(ids => ids.SequenceEqual(new[] { 701, 702 }))
+            )
+            .Returns(expectedEstablishments);
+        var systemUnderTest = CreateSystemUnderTest();
+
+        // Act
+        var result = await systemUnderTest.GetEstablishmentsByIdsAsync([701, 702]);
+
+        // Assert
+        Assert.Same(expectedEstablishments, result);
+    }
 }

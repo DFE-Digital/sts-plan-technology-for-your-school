@@ -1,3 +1,4 @@
+using Dfe.PlanTech.Application.Providers.Interfaces;
 using Dfe.PlanTech.Web.Controllers;
 using Dfe.PlanTech.Web.ViewBuilders.Interfaces;
 using Dfe.PlanTech.Web.ViewModels.Inputs;
@@ -34,9 +35,11 @@ public abstract class RecommendationsControllerTestBase
     };
 
     protected readonly FakeLogger<RecommendationsController> _logger = new();
+    protected readonly ICurrentUserProvider _currentUserProvider =
+        Substitute.For<ICurrentUserProvider>();
     protected readonly IRecommendationsViewBuilder _recommendationsViewBuilder =
         Substitute.For<IRecommendationsViewBuilder>();
 
     protected RecommendationsController CreateSystemUnderTest() =>
-        new(_logger, _recommendationsViewBuilder);
+        new(_logger, _currentUserProvider, _recommendationsViewBuilder);
 }

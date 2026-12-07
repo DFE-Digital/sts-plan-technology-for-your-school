@@ -45,6 +45,36 @@ public class RouteToInterstitialPageTests : QuestionsViewBuilderTestBase
             );
     }
 
+    private void ArrangeMatWithSchools(params SelectedEstablishmentDataModel[] selectedSchools)
+    {
+        _currentUserProvider.IsMat.Returns(true);
+        _currentUserProvider.CanSelectSchools.Returns(true);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns((SelectedEstablishmentDataModel?)null);
+        _currentUserProvider.GetSelectedSchools().Returns([.. selectedSchools]);
+    }
+
+    [Fact]
+    public async Task RouteToInterstitialPage_WhenMatUserHasFocusedSchool_ReturnsPageViewWithoutTrustAssessmentTable()
+    {
+        // Arrange
+        _currentUserProvider.IsMat.Returns(true);
+        var systemUnderTest = CreateSystemUnderTest();
+
+        // Act
+        var result = await systemUnderTest.RouteToInterstitialPage(
+            _controller,
+            CategorySlug,
+            SectionSlug
+        );
+
+        // Assert
+        var view = Assert.IsType<ViewResult>(result);
+        var model = Assert.IsType<PageViewModel>(view.Model);
+        Assert.False(model.ShowTrustSchoolAssessmentTable);
+        Assert.Equal([_button, _otherContent], model.Page.Content);
+        await _currentUserProvider.DidNotReceive().GetGroupSchoolsAsync();
+    }
+
     [Fact]
     public async Task RouteToInterstitialPage_WhenInterstitialPageIsNotFound_ThrowsContentfulDataUnavailableException()
     {
@@ -139,10 +169,7 @@ public class RouteToInterstitialPageTests : QuestionsViewBuilderTestBase
     public async Task RouteToInterstitialPage_WhenMatUserHasSelectedSchools_ReturnsPageViewWithoutTrustAssessmentTable()
     {
         // Arrange
-        _currentUserProvider.IsMat.Returns(true);
-        _currentUserProvider
-            .GetSelectedSchools()
-            .Returns([new SelectedEstablishmentDataModelBuilder().Build()]);
+        ArrangeMatWithSchools(new SelectedEstablishmentDataModelBuilder().Build());
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act
@@ -165,8 +192,7 @@ public class RouteToInterstitialPageTests : QuestionsViewBuilderTestBase
     public async Task RouteToInterstitialPage_WhenMatUserHasNoSelectedSchools_ShowsTrustAssessmentTableAndRemovesButtons()
     {
         // Arrange
-        _currentUserProvider.IsMat.Returns(true);
-        _currentUserProvider.GetSelectedSchools().Returns([]);
+        ArrangeMatWithSchools();
         _currentUserProvider.GetGroupSchoolsAsync().Returns([]);
         var systemUnderTest = CreateSystemUnderTest();
 
@@ -199,8 +225,7 @@ public class RouteToInterstitialPageTests : QuestionsViewBuilderTestBase
             .WithName("In Progress School")
             .WithUrn("900006")
             .Build();
-        _currentUserProvider.IsMat.Returns(true);
-        _currentUserProvider.GetSelectedSchools().Returns([]);
+        ArrangeMatWithSchools();
         _currentUserProvider.GetGroupSchoolsAsync().Returns([school]);
         _submissionService
             .GetLatestSubmissionResponsesModel(
@@ -241,8 +266,7 @@ public class RouteToInterstitialPageTests : QuestionsViewBuilderTestBase
             .WithName("Completed School")
             .WithUrn("900007")
             .Build();
-        _currentUserProvider.IsMat.Returns(true);
-        _currentUserProvider.GetSelectedSchools().Returns([]);
+        ArrangeMatWithSchools();
         _currentUserProvider.GetGroupSchoolsAsync().Returns([school]);
         _submissionService
             .GetLatestSubmissionResponsesModel(
@@ -283,8 +307,7 @@ public class RouteToInterstitialPageTests : QuestionsViewBuilderTestBase
     {
         // Arrange
         var school = new SelectedEstablishmentDataModelBuilder().WithEstablishmentId(101).Build();
-        _currentUserProvider.IsMat.Returns(true);
-        _currentUserProvider.GetSelectedSchools().Returns([]);
+        ArrangeMatWithSchools();
         _currentUserProvider.GetGroupSchoolsAsync().Returns([school]);
         _submissionService
             .GetLatestSubmissionResponsesModel(
@@ -321,8 +344,7 @@ public class RouteToInterstitialPageTests : QuestionsViewBuilderTestBase
             .WithEstablishmentId(101)
             .WithName("Not Started School")
             .Build();
-        _currentUserProvider.IsMat.Returns(true);
-        _currentUserProvider.GetSelectedSchools().Returns([]);
+        ArrangeMatWithSchools();
         _currentUserProvider.GetGroupSchoolsAsync().Returns([school]);
         _submissionService
             .GetLatestSubmissionResponsesModel(
@@ -370,8 +392,7 @@ public class RouteToInterstitialPageTests : QuestionsViewBuilderTestBase
             .WithName("Third School")
             .WithUrn("900003")
             .Build();
-        _currentUserProvider.IsMat.Returns(true);
-        _currentUserProvider.GetSelectedSchools().Returns([]);
+        ArrangeMatWithSchools();
         _currentUserProvider
             .GetGroupSchoolsAsync()
             .Returns([firstSchool, reviewedSchool, thirdSchool]);

@@ -15,7 +15,6 @@ namespace Dfe.PlanTech.Web.UnitTests.ViewBuilders.QuestionsViewBuilderTests;
 
 public class RouteBySlugAndQuestionAsyncTests : QuestionsViewBuilderTestBase
 {
-    private const string ReturnTo = "check-answers";
     private const string AnswerId = "answer-1-id";
 
     private readonly SubmissionResponsesModel _submissionAnsweringFirstQuestion = new(
@@ -56,8 +55,7 @@ public class RouteBySlugAndQuestionAsyncTests : QuestionsViewBuilderTestBase
             _controller,
             CategorySlug,
             SectionSlug,
-            FirstQuestionSlug,
-            null
+            FirstQuestionSlug
         );
 
         // Assert
@@ -102,8 +100,7 @@ public class RouteBySlugAndQuestionAsyncTests : QuestionsViewBuilderTestBase
             _controller,
             CategorySlug,
             SectionSlug,
-            FirstQuestionSlug,
-            null
+            FirstQuestionSlug
         );
 
         // Assert
@@ -123,6 +120,7 @@ public class RouteBySlugAndQuestionAsyncTests : QuestionsViewBuilderTestBase
         var secondSelectedSchool = new SelectedEstablishmentDataModelBuilder()
             .WithEstablishmentId(102)
             .Build();
+        _currentUserProvider.GetFocusedSchoolAsync().Returns((SelectedEstablishmentDataModel?)null);
         _currentUserProvider.CanSelectSchools.Returns(true);
         _currentUserProvider
             .GetSelectedSchools()
@@ -145,8 +143,7 @@ public class RouteBySlugAndQuestionAsyncTests : QuestionsViewBuilderTestBase
             _controller,
             CategorySlug,
             SectionSlug,
-            FirstQuestionSlug,
-            null
+            FirstQuestionSlug
         );
 
         // Assert
@@ -154,7 +151,6 @@ public class RouteBySlugAndQuestionAsyncTests : QuestionsViewBuilderTestBase
         var model = Assert.IsType<QuestionViewModel>(view.Model);
         Assert.Same(_firstQuestion, model.Question);
         Assert.Equal(expectedSchoolNames, model.SelectedSchoolNames);
-        await _currentUserProvider.DidNotReceive().GetFocusedEstablishmentAsync();
     }
 
     [Fact]
@@ -172,8 +168,7 @@ public class RouteBySlugAndQuestionAsyncTests : QuestionsViewBuilderTestBase
                 _controller,
                 CategorySlug,
                 "missing-section",
-                FirstQuestionSlug,
-                null
+                FirstQuestionSlug
             )
         );
         Assert.Contains("missing-section", exception.Message);
@@ -199,8 +194,7 @@ public class RouteBySlugAndQuestionAsyncTests : QuestionsViewBuilderTestBase
             _controller,
             CategorySlug,
             SectionSlug,
-            FirstQuestionSlug,
-            null
+            FirstQuestionSlug
         );
 
         // Assert
@@ -232,8 +226,7 @@ public class RouteBySlugAndQuestionAsyncTests : QuestionsViewBuilderTestBase
                 _controller,
                 CategorySlug,
                 SectionSlug,
-                FirstQuestionSlug,
-                null
+                FirstQuestionSlug
             )
         );
         Assert.Contains(SectionId, exception.Message);
@@ -265,8 +258,7 @@ public class RouteBySlugAndQuestionAsyncTests : QuestionsViewBuilderTestBase
                 _controller,
                 CategorySlug,
                 SectionSlug,
-                "unknown-question-slug",
-                null
+                "unknown-question-slug"
             )
         );
         Assert.Contains("unknown-question-slug", exception.Message);
@@ -297,8 +289,7 @@ public class RouteBySlugAndQuestionAsyncTests : QuestionsViewBuilderTestBase
             _controller,
             CategorySlug,
             SectionSlug,
-            FirstQuestionSlug,
-            null
+            FirstQuestionSlug
         );
 
         // Assert
@@ -333,8 +324,7 @@ public class RouteBySlugAndQuestionAsyncTests : QuestionsViewBuilderTestBase
             _controller,
             CategorySlug,
             SectionSlug,
-            FirstQuestionSlug,
-            null
+            FirstQuestionSlug
         );
 
         // Assert
@@ -370,8 +360,7 @@ public class RouteBySlugAndQuestionAsyncTests : QuestionsViewBuilderTestBase
                 _controller,
                 CategorySlug,
                 SectionSlug,
-                FirstQuestionSlug,
-                null
+                FirstQuestionSlug
             )
         );
         Assert.Equal("NextQuestion is null", exception.Message);
@@ -402,8 +391,7 @@ public class RouteBySlugAndQuestionAsyncTests : QuestionsViewBuilderTestBase
             _controller,
             CategorySlug,
             SectionSlug,
-            FirstQuestionSlug,
-            null
+            FirstQuestionSlug
         );
 
         // Assert
@@ -416,72 +404,6 @@ public class RouteBySlugAndQuestionAsyncTests : QuestionsViewBuilderTestBase
         Assert.NotNull(redirect.RouteValues);
         Assert.Equal(CategorySlug, redirect.RouteValues["categorySlug"]);
         Assert.Equal(SectionSlug, redirect.RouteValues["sectionSlug"]);
-    }
-
-    [Fact]
-    public async Task RouteBySlugAndQuestionAsync_WhenReturnToIsProvided_SetsReturnToViewData()
-    {
-        // Arrange
-        _submissionService
-            .GetSubmissionRoutingDataAsync(
-                FocusedEstablishmentId,
-                _section,
-                SubmissionStatus.InProgress
-            )
-            .Returns(
-                new SubmissionRoutingDataModel(
-                    _firstQuestion,
-                    _section,
-                    null,
-                    SubmissionStatus.InProgress
-                )
-            );
-        var systemUnderTest = CreateSystemUnderTest();
-
-        // Act
-        await systemUnderTest.RouteBySlugAndQuestionAsync(
-            _controller,
-            CategorySlug,
-            SectionSlug,
-            FirstQuestionSlug,
-            ReturnTo
-        );
-
-        // Assert
-        Assert.Equal(ReturnTo, _controller.ViewData[StatePassingMechanismConstants.ReturnTo]);
-    }
-
-    [Fact]
-    public async Task RouteBySlugAndQuestionAsync_WhenReturnToIsNotProvided_DoesNotSetReturnToViewData()
-    {
-        // Arrange
-        _submissionService
-            .GetSubmissionRoutingDataAsync(
-                FocusedEstablishmentId,
-                _section,
-                SubmissionStatus.InProgress
-            )
-            .Returns(
-                new SubmissionRoutingDataModel(
-                    _firstQuestion,
-                    _section,
-                    null,
-                    SubmissionStatus.InProgress
-                )
-            );
-        var systemUnderTest = CreateSystemUnderTest();
-
-        // Act
-        await systemUnderTest.RouteBySlugAndQuestionAsync(
-            _controller,
-            CategorySlug,
-            SectionSlug,
-            FirstQuestionSlug,
-            null
-        );
-
-        // Assert
-        Assert.False(_controller.ViewData.ContainsKey(StatePassingMechanismConstants.ReturnTo));
     }
 
     [Fact]
@@ -525,8 +447,7 @@ public class RouteBySlugAndQuestionAsyncTests : QuestionsViewBuilderTestBase
             _controller,
             CategorySlug,
             SectionSlug,
-            "parent-question-slug",
-            null
+            "parent-question-slug"
         );
 
         // Assert

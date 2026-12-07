@@ -220,7 +220,7 @@ public class RouteToShareRecommendationAsyncSchoolTests : RecommendationsViewBui
             new QuestionnaireSectionEntryBuilder().Build()
         );
         _contentfulService.GetTextBodyByIdAsync(TextBodyId).Returns(TextBody);
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _recommendationService
             .GetLatestRecommendationHistoryAsync(FocusedEstablishmentId, "chunk-2")
             .Returns((SqlEstablishmentRecommendationHistoryDto?)null);
@@ -248,7 +248,7 @@ public class RouteToShareRecommendationAsyncSchoolTests : RecommendationsViewBui
             new QuestionnaireSectionEntryBuilder().Build()
         );
         _contentfulService.GetTextBodyByIdAsync(TextBodyId).Returns(TextBody);
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _recommendationService
             .GetLatestRecommendationHistoryAsync(FocusedEstablishmentId, "chunk-2")
             .Returns(
@@ -278,7 +278,7 @@ public class RouteToShareRecommendationAsyncSchoolTests : RecommendationsViewBui
             new QuestionnaireSectionEntryBuilder().Build()
         );
         _contentfulService.GetTextBodyByIdAsync(TextBodyId).Returns(TextBody);
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _recommendationService
             .GetLatestRecommendationHistoryAsync(FocusedEstablishmentId, "chunk-2")
             .Returns(
@@ -334,7 +334,7 @@ public class RouteToShareRecommendationAsyncSchoolTests : RecommendationsViewBui
             new QuestionnaireSectionEntryBuilder().Build()
         );
         _contentfulService.GetTextBodyByIdAsync(TextBodyId).Returns(TextBody);
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _recommendationService
             .GetLatestRecommendationHistoryAsync(FocusedEstablishmentId, "chunk-2")
             .Returns(

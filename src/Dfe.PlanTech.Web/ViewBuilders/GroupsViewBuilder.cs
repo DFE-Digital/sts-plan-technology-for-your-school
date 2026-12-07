@@ -434,7 +434,7 @@ public class GroupsViewBuilder(
             ? viewModel.PresentedSchoolRefs
             : viewModel.SelectedSchoolsRefs;
 
-        await CurrentUser.SetSelectedSchoolsAsync(viewModel.SelectedSchoolsRefs);
+        await CurrentUser.SetSelectedSchoolsAsync(selectedRefs);
 
         List<SelectedEstablishmentDataModel> selectedSchools =
             await GetSelectedSchoolsWithSubmissionStatuses(section);
@@ -585,6 +585,7 @@ public class GroupsViewBuilder(
                 new GroupsSelectStatusToUpdateViewModel
                 {
                     SelectedStatusKey = newStatus.Value,
+                    SessionSchoolsJson = viewModel.SessionSchoolsJson,
                     StatusErrorMessage =
                         "There was a problem updating the recommendation status. Try again.",
                 }

@@ -1,5 +1,3 @@
-using Dfe.PlanTech.Core.Helpers;
-using Dfe.PlanTech.Core.Models;
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 
@@ -8,24 +6,16 @@ namespace Dfe.PlanTech.Web.UnitTests.Controllers.GroupsControllerTests;
 public class GetSelectASelfAssessmentTests : GroupsControllerTestBase
 {
     [Fact]
-    public async Task GetSelectASelfAssessment_WhenSchoolsAreSelected_ClearsSelectedSchoolsFromSession()
+    public async Task GetSelectASelfAssessment_WhenCalled_ClearsSelectedSchools()
     {
         // Arrange
-        _session.SetSelectedSchools([
-            new SelectedEstablishmentDataModel
-            {
-                EstablishmentId = 11,
-                Urn = "100011",
-                Name = "Oakfield Primary",
-            },
-        ]);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act
         await systemUnderTest.GetSelectASelfAssessment();
 
         // Assert
-        Assert.Empty(_session.GetSelectedSchools());
+        _currentUserProvider.Received(1).ClearSelectedSchools();
     }
 
     [Fact]

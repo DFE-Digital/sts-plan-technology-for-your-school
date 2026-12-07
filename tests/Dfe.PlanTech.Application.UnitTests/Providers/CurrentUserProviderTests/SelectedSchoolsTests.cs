@@ -117,7 +117,7 @@ public class SelectedSchoolsTests : CurrentUserProviderTestBase
     }
 
     [Fact]
-    public void GetSelectedSchoolEstablishmentIds_WhenUserIsNotAuthenticated_ReturnsNull()
+    public void GetSelectedSchoolEstablishmentIds_WhenUserIsNotAuthenticated_ReturnsEmptyList()
     {
         // Arrange
         var systemUnderTest = CreateSystemUnderTest(isAuthenticated: false);
@@ -126,7 +126,7 @@ public class SelectedSchoolsTests : CurrentUserProviderTestBase
         var result = systemUnderTest.GetSelectedSchoolEstablishmentIds();
 
         // Assert
-        Assert.Null(result);
+        Assert.Empty(result);
     }
 
     [Fact]
@@ -185,7 +185,9 @@ public class SelectedSchoolsTests : CurrentUserProviderTestBase
         );
 
         // Act
-        await systemUnderTest.SetSelectedSchoolsAsync([]);
+        await systemUnderTest.SetSelectedSchoolsAsync(
+            Array.Empty<SelectedEstablishmentDataModel>()
+        );
 
         // Assert
         Assert.Empty(session.GetSelectedSchools());
@@ -331,6 +333,274 @@ public class SelectedSchoolsTests : CurrentUserProviderTestBase
         );
         Assert.Equal(
             ["100702"],
+            session.GetSelectedSchools().Select(school => school.Urn).ToArray()
+        );
+    }
+
+    [Fact]
+    public void ClearSelectedSchools_WhenUserCanSelectSchools_AlsoClearsFocusedSchool()
+    {
+        // Arrange
+        var session = new FakeSession();
+        session.SetFocusedEstablishment(701, "100701", "Northfield Primary");
+        session.SetSelectedEstablishments(701, "100701", "Northfield Primary");
+        var systemUnderTest = CreateSystemUnderTest(
+            new EstablishmentModelBuilder().AsMultiAcademyTrust().Build(),
+            session
+        );
+
+        // Act
+        systemUnderTest.ClearSelectedSchools();
+
+        // Assert
+        Assert.Empty(session.GetSelectedSchools());
+        Assert.Null(session.GetFocusedEstablishment());
+    }
+
+    [Fact]
+    public void ClearSelectedSchools_WhenUserCannotSelectSchools_KeepsFocusedSchool()
+    {
+        // Arrange
+        var session = new FakeSession();
+        session.SetFocusedEstablishment(701, "100701", "Northfield Primary");
+        var systemUnderTest = CreateSystemUnderTest(
+            new EstablishmentModelBuilder().AsSchool().Build(),
+            session
+        );
+
+        // Act
+        systemUnderTest.ClearSelectedSchools();
+
+        // Assert
+        Assert.Equal(701, session.GetFocusedEstablishment()!.EstablishmentId);
+    }
+
+    [Fact]
+    public void GetSelectedSchoolNames_WhenUserIsNotAuthenticated_ReturnsEmptyList()
+    {
+        // Arrange
+        var systemUnderTest = CreateSystemUnderTest(isAuthenticated: false);
+
+        // Act
+        var result = systemUnderTest.GetSelectedSchoolNames();
+
+        // Assert
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public async Task SetSelectedSchoolsAsync_WhenGivenEstablishmentIds_LoadsAndStoresThoseSchools()
+    {
+        // Arrange
+        var session = new FakeSession();
+        session.SetUserEstablishment(new SqlEstablishmentDtoBuilder().Build());
+        session.SetGroupSchools([
+            new SelectedEstablishmentDataModelBuilder()
+                .WithEstablishmentId(701)
+                .WithUrn("100701")
+                .Build(),
+            new SelectedEstablishmentDataModelBuilder()
+                .WithEstablishmentId(702)
+                .WithUrn("100702")
+                .Build(),
+        ]);
+        _establishmentService
+            .GetEstablishmentsByIdsAsync(
+                Arg.Is<IEnumerable<int>>(ids => ids.SequenceEqual(new[] { 702 }))
+            )
+            .Returns([
+                new SqlEstablishmentDtoBuilder()
+                    .WithId(702)
+                    .WithEstablishmentRef("100702")
+                    .WithOrgName("Southfield Primary")
+                    .Build(),
+            ]);
+        var systemUnderTest = CreateSystemUnderTest(
+            new EstablishmentModelBuilder().AsMultiAcademyTrust().Build(),
+            session
+        );
+
+        // Act
+        await systemUnderTest.SetSelectedSchoolsAsync(new[] { 702 });
+
+        // Assert
+        var school = Assert.Single(session.GetSelectedSchools());
+        Assert.Equal(702, school.EstablishmentId);
+        Assert.Equal("100702", school.Urn);
+        Assert.Equal("Southfield Primary", school.Name);
+    }
+
+    [Fact]
+    public async Task SetSelectedSchoolsAsync_WhenGivenEstablishmentIdsWithNoName_UsesUnknownName()
+    {
+        // Arrange
+        var session = new FakeSession();
+        session.SetUserEstablishment(new SqlEstablishmentDtoBuilder().Build());
+        session.SetGroupSchools([
+            new SelectedEstablishmentDataModelBuilder()
+                .WithEstablishmentId(702)
+                .WithUrn("100702")
+                .Build(),
+        ]);
+        _establishmentService
+            .GetEstablishmentsByIdsAsync(Arg.Any<IEnumerable<int>>())
+            .Returns([
+                new SqlEstablishmentDtoBuilder()
+                    .WithId(702)
+                    .WithEstablishmentRef("100702")
+                    .WithOrgName(null)
+                    .Build(),
+            ]);
+        var systemUnderTest = CreateSystemUnderTest(
+            new EstablishmentModelBuilder().AsMultiAcademyTrust().Build(),
+            session
+        );
+
+        // Act
+        await systemUnderTest.SetSelectedSchoolsAsync(new[] { 702 });
+
+        // Assert
+        Assert.Equal("Unknown name", Assert.Single(session.GetSelectedSchools()).Name);
+    }
+
+    [Fact]
+    public async Task SetSelectedSchoolsAsync_WhenGivenEstablishmentIdsAndUserCannotSelectSchools_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var systemUnderTest = CreateSystemUnderTest(
+            new EstablishmentModelBuilder().AsSchool().Build()
+        );
+
+        // Act & Assert
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            systemUnderTest.SetSelectedSchoolsAsync(new[] { 702 })
+        );
+        Assert.Equal("User cannot set selected establishments", exception.Message);
+        await _establishmentService
+            .DidNotReceive()
+            .GetEstablishmentsByIdsAsync(Arg.Any<IEnumerable<int>>());
+    }
+
+    [Fact]
+    public async Task SetSelectedSchoolsAsync_WhenGivenEstablishmentReferences_LoadsAndStoresThoseSchools()
+    {
+        // Arrange
+        var session = new FakeSession();
+        session.SetUserEstablishment(new SqlEstablishmentDtoBuilder().Build());
+        session.SetGroupSchools([
+            new SelectedEstablishmentDataModelBuilder()
+                .WithEstablishmentId(702)
+                .WithUrn("100702")
+                .Build(),
+        ]);
+        _establishmentService
+            .GetEstablishmentsByReferencesAsync(
+                Arg.Is<IEnumerable<string>>(refs => refs.SequenceEqual(new[] { "100702" }))
+            )
+            .Returns([
+                new SqlEstablishmentDtoBuilder()
+                    .WithId(702)
+                    .WithEstablishmentRef("100702")
+                    .WithOrgName("Southfield Primary")
+                    .Build(),
+            ]);
+        var systemUnderTest = CreateSystemUnderTest(
+            new EstablishmentModelBuilder().AsMultiAcademyTrust().Build(),
+            session
+        );
+
+        // Act
+        await systemUnderTest.SetSelectedSchoolsAsync(new[] { "100702" });
+
+        // Assert
+        var school = Assert.Single(session.GetSelectedSchools());
+        Assert.Equal(702, school.EstablishmentId);
+        Assert.Equal("Southfield Primary", school.Name);
+    }
+
+    [Fact]
+    public async Task SetSelectedSchoolsAsync_WhenGivenEstablishmentReferencesAndUserCannotSelectSchools_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var systemUnderTest = CreateSystemUnderTest(
+            new EstablishmentModelBuilder().AsSchool().Build()
+        );
+
+        // Act & Assert
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            systemUnderTest.SetSelectedSchoolsAsync(new[] { "100702" })
+        );
+    }
+
+    [Fact]
+    public async Task SetSelectedSchoolsAsync_WhenModelHasNoSessionSchools_DoesNothing()
+    {
+        // Arrange
+        var session = new FakeSession();
+        session.SetSelectedEstablishments(701, "100701", "Northfield Primary");
+        var systemUnderTest = CreateSystemUnderTest(
+            new EstablishmentModelBuilder().AsMultiAcademyTrust().Build(),
+            session
+        );
+
+        // Act
+        await systemUnderTest.SetSelectedSchoolsAsync(
+            new FocusedAndSelectedSchoolsModel { SessionSchoolsJson = null }
+        );
+
+        // Assert
+        Assert.Equal(701, Assert.Single(session.GetSelectedSchools()).EstablishmentId);
+    }
+
+    [Fact]
+    public async Task SetSelectedSchoolsAsync_WhenModelHasFocusedAndSelectedSchools_RestoresBoth()
+    {
+        // Arrange
+        var session = new FakeSession();
+        session.SetUserEstablishment(new SqlEstablishmentDtoBuilder().Build());
+        session.SetGroupSchools([
+            new SelectedEstablishmentDataModelBuilder()
+                .WithEstablishmentId(701)
+                .WithUrn("100701")
+                .Build(),
+            new SelectedEstablishmentDataModelBuilder()
+                .WithEstablishmentId(702)
+                .WithUrn("100702")
+                .Build(),
+        ]);
+        _establishmentService
+            .GetEstablishmentByIdAsync(701)
+            .Returns(
+                new SqlEstablishmentDtoBuilder()
+                    .WithId(701)
+                    .WithEstablishmentRef("100701")
+                    .WithOrgName("Northfield Primary")
+                    .Build()
+            );
+        _establishmentService
+            .GetEstablishmentsByIdsAsync(Arg.Any<IEnumerable<int>>())
+            .Returns([
+                new SqlEstablishmentDtoBuilder().WithId(701).WithEstablishmentRef("100701").Build(),
+                new SqlEstablishmentDtoBuilder().WithId(702).WithEstablishmentRef("100702").Build(),
+            ]);
+        var systemUnderTest = CreateSystemUnderTest(
+            new EstablishmentModelBuilder().AsMultiAcademyTrust().Build(),
+            session
+        );
+
+        // Act
+        await systemUnderTest.SetSelectedSchoolsAsync(
+            new FocusedAndSelectedSchoolsModel
+            {
+                SessionSchoolsJson =
+                    """{"FocusedEstablishmentId":701,"SelectedEstablishmentIds":[701,702]}""",
+            }
+        );
+
+        // Assert
+        Assert.Equal(701, session.GetFocusedEstablishment()!.EstablishmentId);
+        Assert.Equal(
+            ["100701", "100702"],
             session.GetSelectedSchools().Select(school => school.Urn).ToArray()
         );
     }

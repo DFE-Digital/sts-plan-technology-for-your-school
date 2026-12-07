@@ -21,7 +21,7 @@ public class SelectSchoolTests : GroupsControllerTestBase
     public async Task SelectSchool_WhenCalled_SetsFocusedEstablishment()
     {
         // Arrange
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(_focusedSchool);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(_focusedSchool);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act
@@ -35,7 +35,7 @@ public class SelectSchoolTests : GroupsControllerTestBase
     public async Task SelectSchool_WhenCalled_RecordsGroupSelectionForFocusedEstablishment()
     {
         // Arrange
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(_focusedSchool);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(_focusedSchool);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act
@@ -49,7 +49,7 @@ public class SelectSchoolTests : GroupsControllerTestBase
     public async Task SelectSchool_WhenCalled_RedirectsToHomePage()
     {
         // Arrange
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(_focusedSchool);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(_focusedSchool);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act

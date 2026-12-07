@@ -6,6 +6,7 @@ using Dfe.PlanTech.Web.Controllers;
 using Dfe.PlanTech.Web.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 namespace Dfe.PlanTech.Web.UnitTests.ViewBuilders.GroupsViewBuilderTests;
 
@@ -116,27 +117,34 @@ public class SubmitSelectedSchoolsToAssessAndRedirectTests : GroupsViewBuilderTe
     }
 
     [Fact]
-    public async Task SubmitSelectedSchoolsToAssessAndRedirect_WhenSelectedSchoolIsNotInGroup_ThrowsInvalidDataException()
+    public async Task SubmitSelectedSchoolsToAssessAndRedirect_WhenRestoringSelectedSchoolsFails_PropagatesExceptionWithoutChangingSubmissions()
     {
         // Arrange
+        var exception = new InvalidOperationException(
+            "One or more selected establishments are not in the user's group."
+        );
         _viewModel.SelectedSchoolsRefs = ["999999"];
+        _currentUserProvider
+            .SetSelectedSchoolsAsync(Arg.Any<IEnumerable<string>>())
+            .ThrowsAsync(exception);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act & Assert
-        await Assert.ThrowsAsync<InvalidDataException>(() =>
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             systemUnderTest.SubmitSelectedSchoolsToAssessAndRedirect(
                 _controller,
                 SectionSlug,
                 _viewModel
             )
         );
-        await _currentUserProvider
-            .DidNotReceive()
-            .SetSelectedSchoolsAsync(Arg.Any<IEnumerable<SelectedEstablishmentDataModel>>());
+        Assert.Same(exception, thrown);
+        await _submissionService
+            .DidNotReceiveWithAnyArgs()
+            .SetSubmissionInaccessibleAsync(default, default!);
     }
 
     [Fact]
-    public async Task SubmitSelectedSchoolsToAssessAndRedirect_WhenSchoolsAreSelected_SetsSelectedSchoolsFromGroupSchools()
+    public async Task SubmitSelectedSchoolsToAssessAndRedirect_WhenSchoolsAreSelected_SetsSelectedSchoolsFromSelectedRefsInOrder()
     {
         // Arrange
         _viewModel.SelectedSchoolsRefs = ["100012", "100011"];
@@ -153,14 +161,8 @@ public class SubmitSelectedSchoolsToAssessAndRedirectTests : GroupsViewBuilderTe
         await _currentUserProvider
             .Received(1)
             .SetSelectedSchoolsAsync(
-                Arg.Is<IEnumerable<SelectedEstablishmentDataModel>>(schools =>
-                    schools.Select(school => school.EstablishmentId).SequenceEqual(new[] { 12, 11 })
-                    && schools
-                        .Select(school => school.Urn)
-                        .SequenceEqual(new[] { "100012", "100011" })
-                    && schools
-                        .Select(school => school.Name)
-                        .SequenceEqual(new[] { "Riverbank Primary", "Oakfield Primary" })
+                Arg.Is<IEnumerable<string>>(refs =>
+                    refs.SequenceEqual(new[] { "100012", "100011" })
                 )
             );
     }
@@ -184,8 +186,8 @@ public class SubmitSelectedSchoolsToAssessAndRedirectTests : GroupsViewBuilderTe
         await _currentUserProvider
             .Received(1)
             .SetSelectedSchoolsAsync(
-                Arg.Is<IEnumerable<SelectedEstablishmentDataModel>>(schools =>
-                    schools.Select(school => school.Urn).SequenceEqual(new[] { "100011", "100012" })
+                Arg.Is<IEnumerable<string>>(refs =>
+                    refs.SequenceEqual(new[] { "100011", "100012" })
                 )
             );
     }

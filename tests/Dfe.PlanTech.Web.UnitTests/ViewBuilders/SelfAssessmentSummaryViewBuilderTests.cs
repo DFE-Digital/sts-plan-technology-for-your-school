@@ -134,7 +134,7 @@ public class SelfAssessmentSummaryViewBuilderTests
         _currentUserProvider.CanSelectSchools.Returns(false);
         _currentUserProvider.IsMat.Returns(false);
         _currentUserProvider
-            .GetFocusedEstablishmentAsync()
+            .GetFocusedSchoolAsync()
             .Returns(
                 new SelectedEstablishmentDataModelBuilder()
                     .WithEstablishmentId(FocusedEstablishmentId)
@@ -194,7 +194,7 @@ public class SelfAssessmentSummaryViewBuilderTests
         _currentUserProvider.CanSelectSchools.Returns(false);
         _currentUserProvider.IsMat.Returns(false);
         _currentUserProvider
-            .GetFocusedEstablishmentAsync()
+            .GetFocusedSchoolAsync()
             .Returns(
                 new SelectedEstablishmentDataModelBuilder()
                     .WithEstablishmentId(FocusedEstablishmentId)
@@ -234,7 +234,7 @@ public class SelfAssessmentSummaryViewBuilderTests
         _currentUserProvider.CanSelectSchools.Returns(false);
         _currentUserProvider.IsMat.Returns(false);
         _currentUserProvider
-            .GetFocusedEstablishmentAsync()
+            .GetFocusedSchoolAsync()
             .Returns(
                 new SelectedEstablishmentDataModelBuilder()
                     .WithEstablishmentId(FocusedEstablishmentId)

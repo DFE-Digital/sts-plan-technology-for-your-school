@@ -8,6 +8,7 @@ using Dfe.PlanTech.Tests.Shared.Builders.Sql;
 using Dfe.PlanTech.Web.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using EstablishmentHistories = System.Collections.Generic.List<(
     Dfe.PlanTech.Data.Sql.Entities.EstablishmentEntity establishment,
     Dfe.PlanTech.Data.Sql.Entities.EstablishmentRecommendationHistoryEntity? recommendationHistory
@@ -19,16 +20,19 @@ public class RouteToSelectStatusToUpdateViewModelAsyncTests : GroupsViewBuilderT
 {
     private const int TrustEstablishmentId = 500;
 
-    public static IEnumerable<object?[]> NoSelectedSchoolRefs =>
+    private const string SessionSchoolsJson = """{"SelectedEstablishmentIds":[11]}""";
+
+    public static IEnumerable<object?[]> NoSelectedSchools =>
         [
             [null],
-            [new List<string>()],
+            [""],
+            ["""{"SelectedEstablishmentIds":[]}"""],
         ];
 
     private readonly GroupsSelectStatusToUpdateViewModel _viewModel = new()
     {
         SelectedStatusKey = RecommendationStatus.NotStarted,
-        SelectedSchoolsRefs = ["100011"],
+        SessionSchoolsJson = SessionSchoolsJson,
     };
 
     public RouteToSelectStatusToUpdateViewModelAsyncTests()
@@ -53,18 +57,6 @@ public class RouteToSelectStatusToUpdateViewModelAsyncTests : GroupsViewBuilderT
                 RecommendationChunkId
             )
             .Returns(new EstablishmentHistories());
-        _establishmentService
-            .GetEstablishmentsByReferencesAsync(Arg.Any<IEnumerable<string>>())
-            .Returns(
-                new List<SqlEstablishmentDto>
-                {
-                    new SqlEstablishmentDtoBuilder()
-                        .WithId(11)
-                        .WithEstablishmentRef("100011")
-                        .WithOrgName("Oakfield Primary")
-                        .Build(),
-                }
-            );
     }
 
     [Fact]
@@ -87,13 +79,13 @@ public class RouteToSelectStatusToUpdateViewModelAsyncTests : GroupsViewBuilderT
     }
 
     [Theory]
-    [MemberData(nameof(NoSelectedSchoolRefs))]
+    [MemberData(nameof(NoSelectedSchools))]
     public async Task RouteToSelectStatusToUpdateViewModelAsync_WhenNoSchoolsAreSelected_ReturnsSelectSchoolsToUpdateStatusView(
-        List<string>? selectedSchoolRefs
+        string? sessionSchoolsJson
     )
     {
         // Arrange
-        _viewModel.SelectedSchoolsRefs = selectedSchoolRefs;
+        _viewModel.SessionSchoolsJson = sessionSchoolsJson;
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act
@@ -150,27 +142,6 @@ public class RouteToSelectStatusToUpdateViewModelAsyncTests : GroupsViewBuilderT
     }
 
     [Fact]
-    public async Task RouteToSelectStatusToUpdateViewModelAsync_WhenSelectedSchoolIsNotInGroup_ThrowsInvalidDataException()
-    {
-        // Arrange
-        _viewModel.SelectedSchoolsRefs = ["100011", "999999"];
-        var systemUnderTest = CreateSystemUnderTest();
-
-        // Act & Assert
-        await Assert.ThrowsAsync<InvalidDataException>(() =>
-            systemUnderTest.RouteToSelectStatusToUpdateViewModelAsync(
-                new TestController(),
-                SectionSlug,
-                RecommendationSlug,
-                _viewModel
-            )
-        );
-        await _currentUserProvider
-            .DidNotReceive()
-            .SetSelectedSchoolsAsync(Arg.Any<IEnumerable<SelectedEstablishmentDataModel>>());
-    }
-
-    [Fact]
     public async Task RouteToSelectStatusToUpdateViewModelAsync_WhenSchoolsAreSelected_ReturnsSelectStatusView()
     {
         // Arrange
@@ -201,7 +172,7 @@ public class RouteToSelectStatusToUpdateViewModelAsyncTests : GroupsViewBuilderT
     }
 
     [Fact]
-    public async Task RouteToSelectStatusToUpdateViewModelAsync_WhenSchoolsAreSelected_SetsSelectedSchoolNames()
+    public async Task RouteToSelectStatusToUpdateViewModelAsync_WhenSchoolsAreSelected_RestoresSelectedSchoolsFromViewModel()
     {
         // Arrange
         var systemUnderTest = CreateSystemUnderTest();
@@ -215,7 +186,30 @@ public class RouteToSelectStatusToUpdateViewModelAsyncTests : GroupsViewBuilderT
         );
 
         // Assert
-        Assert.Equal(["Oakfield Primary"], _viewModel.SelectedSchoolNames);
+        await _currentUserProvider.Received(1).SetSelectedSchoolsAsync(_viewModel);
+    }
+
+    [Fact]
+    public async Task RouteToSelectStatusToUpdateViewModelAsync_WhenRestoringSelectedSchoolsFails_PropagatesExceptionWithoutChangingSubmissions()
+    {
+        // Arrange
+        var exception = new InvalidOperationException("not in group");
+        _currentUserProvider.SetSelectedSchoolsAsync(_viewModel).ThrowsAsync(exception);
+        var systemUnderTest = CreateSystemUnderTest();
+
+        // Act & Assert
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            systemUnderTest.RouteToSelectStatusToUpdateViewModelAsync(
+                new TestController(),
+                SectionSlug,
+                RecommendationSlug,
+                _viewModel
+            )
+        );
+        Assert.Same(exception, thrown);
+        await _submissionService
+            .DidNotReceiveWithAnyArgs()
+            .SetSubmissionInaccessibleAsync(default, default!);
     }
 
     [Fact]
@@ -240,62 +234,6 @@ public class RouteToSelectStatusToUpdateViewModelAsyncTests : GroupsViewBuilderT
 
         // Assert
         Assert.Equal(expectedStatusOptions, _viewModel.StatusOptions);
-    }
-
-    [Fact]
-    public async Task RouteToSelectStatusToUpdateViewModelAsync_WhenSchoolsAreSelected_SetsSelectedSchoolsFromGroupSchools()
-    {
-        // Arrange
-        _viewModel.SelectedSchoolsRefs = ["100012", "100011"];
-        var systemUnderTest = CreateSystemUnderTest();
-
-        // Act
-        await systemUnderTest.RouteToSelectStatusToUpdateViewModelAsync(
-            new TestController(),
-            SectionSlug,
-            RecommendationSlug,
-            _viewModel
-        );
-
-        // Assert
-        await _currentUserProvider
-            .Received(1)
-            .SetSelectedSchoolsAsync(
-                Arg.Is<IEnumerable<SelectedEstablishmentDataModel>>(schools =>
-                    schools.Select(school => school.EstablishmentId).SequenceEqual(new[] { 12, 11 })
-                    && schools
-                        .Select(school => school.Urn)
-                        .SequenceEqual(new[] { "100012", "100011" })
-                    && schools
-                        .Select(school => school.Name)
-                        .SequenceEqual(new[] { "Riverbank Primary", "Oakfield Primary" })
-                )
-            );
-    }
-
-    [Fact]
-    public async Task RouteToSelectStatusToUpdateViewModelAsync_WhenSelectedRefsHaveDuplicatesAndBlanks_SetsEachSchoolOnce()
-    {
-        // Arrange
-        _viewModel.SelectedSchoolsRefs = ["100011", " ", "100011"];
-        var systemUnderTest = CreateSystemUnderTest();
-
-        // Act
-        await systemUnderTest.RouteToSelectStatusToUpdateViewModelAsync(
-            new TestController(),
-            SectionSlug,
-            RecommendationSlug,
-            _viewModel
-        );
-
-        // Assert
-        await _currentUserProvider
-            .Received(1)
-            .SetSelectedSchoolsAsync(
-                Arg.Is<IEnumerable<SelectedEstablishmentDataModel>>(schools =>
-                    schools.Select(school => school.Urn).SequenceEqual(new[] { "100011" })
-                )
-            );
     }
 
     [Fact]

@@ -84,7 +84,7 @@ public class UserJourneyMissingContentExceptionHandlerTests
     {
         // Arrange
         _currentUserProvider
-            .GetFocusedEstablishmentAsync()
+            .GetFocusedSchoolAsync()
             .Returns(
                 new SelectedEstablishmentDataModelBuilder()
                     .WithEstablishmentId(FocusedEstablishmentId)
@@ -107,7 +107,7 @@ public class UserJourneyMissingContentExceptionHandlerTests
     {
         // Arrange
         _currentUserProvider
-            .GetFocusedEstablishmentAsync()
+            .GetFocusedSchoolAsync()
             .Returns(
                 new SelectedEstablishmentDataModelBuilder()
                     .WithEstablishmentId(FocusedEstablishmentId)
@@ -131,7 +131,7 @@ public class UserJourneyMissingContentExceptionHandlerTests
     {
         // Arrange
         _currentUserProvider
-            .GetFocusedEstablishmentAsync()
+            .GetFocusedSchoolAsync()
             .Returns(
                 new SelectedEstablishmentDataModelBuilder()
                     .WithEstablishmentId(FocusedEstablishmentId)
@@ -155,7 +155,7 @@ public class UserJourneyMissingContentExceptionHandlerTests
     {
         // Arrange
         _currentUserProvider
-            .GetFocusedEstablishmentAsync()
+            .GetFocusedSchoolAsync()
             .Returns(
                 new SelectedEstablishmentDataModelBuilder()
                     .WithEstablishmentId(FocusedEstablishmentId)

@@ -105,7 +105,7 @@ public class UserActionTrackingServiceTests
         await systemUnderTest.RecordActionAsync();
 
         // Assert
-        await _currentUserProvider.DidNotReceive().GetFocusedEstablishmentAsync();
+        await _currentUserProvider.DidNotReceive().GetFocusedSchoolAsync();
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public class UserActionTrackingServiceTests
             .GetUserEstablishmentAsync()
             .Returns(new SqlEstablishmentDtoBuilder().WithId(UserEstablishmentId).Build());
         _currentUserProvider
-            .GetFocusedEstablishmentAsync()
+            .GetFocusedSchoolAsync()
             .Returns(
                 new SelectedEstablishmentDataModelBuilder()
                     .WithEstablishmentId(FocusedEstablishmentId)
@@ -149,9 +149,7 @@ public class UserActionTrackingServiceTests
         _currentUserProvider
             .GetUserEstablishmentAsync()
             .Returns(new SqlEstablishmentDtoBuilder().WithId(UserEstablishmentId).Build());
-        _currentUserProvider
-            .GetFocusedEstablishmentAsync()
-            .Returns((SelectedEstablishmentDataModel?)null);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns((SelectedEstablishmentDataModel?)null);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act

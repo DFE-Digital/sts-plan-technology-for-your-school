@@ -40,7 +40,7 @@ public class RouteBySectionAndRecommendationTests : RecommendationsViewBuilderTe
         // Arrange
         var section = new QuestionnaireSectionEntryBuilder().Build();
         ArrangeContentful(new QuestionnaireCategoryEntryBuilder().Build(), section);
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _submissionService
             .GetSubmissionRoutingDataAsync(
                 FocusedEstablishmentId,
@@ -76,7 +76,7 @@ public class RouteBySectionAndRecommendationTests : RecommendationsViewBuilderTe
         var section = new QuestionnaireSectionEntryBuilder().Build();
         var nextQuestion = new QuestionnaireQuestionEntry { Slug = "next-question" };
         ArrangeContentful(new QuestionnaireCategoryEntryBuilder().Build(), section);
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _submissionService
             .GetSubmissionRoutingDataAsync(
                 FocusedEstablishmentId,
@@ -118,7 +118,7 @@ public class RouteBySectionAndRecommendationTests : RecommendationsViewBuilderTe
         // Arrange
         var section = new QuestionnaireSectionEntryBuilder().Build();
         ArrangeContentful(new QuestionnaireCategoryEntryBuilder().Build(), section);
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _submissionService
             .GetSubmissionRoutingDataAsync(
                 FocusedEstablishmentId,
@@ -159,7 +159,7 @@ public class RouteBySectionAndRecommendationTests : RecommendationsViewBuilderTe
         // Arrange
         var section = new QuestionnaireSectionEntryBuilder().Build();
         ArrangeContentful(new QuestionnaireCategoryEntryBuilder().Build(), section);
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _submissionService
             .GetSubmissionRoutingDataAsync(
                 FocusedEstablishmentId,
@@ -198,7 +198,7 @@ public class RouteBySectionAndRecommendationTests : RecommendationsViewBuilderTe
             new QuestionnaireCategoryEntryBuilder().WithHeaderText("Networking").Build(),
             section
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _submissionService
             .GetSubmissionRoutingDataAsync(
                 FocusedEstablishmentId,
@@ -253,7 +253,7 @@ public class RouteBySectionAndRecommendationTests : RecommendationsViewBuilderTe
         // Arrange
         var section = new QuestionnaireSectionEntryBuilder().Build();
         ArrangeContentful(new QuestionnaireCategoryEntryBuilder().Build(), section);
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _submissionService
             .GetSubmissionRoutingDataAsync(
                 FocusedEstablishmentId,
@@ -312,7 +312,7 @@ public class RouteBySectionAndRecommendationTests : RecommendationsViewBuilderTe
         // Arrange
         var section = new QuestionnaireSectionEntryBuilder().Build();
         ArrangeContentful(new QuestionnaireCategoryEntryBuilder().Build(), section);
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _submissionService
             .GetSubmissionRoutingDataAsync(
                 FocusedEstablishmentId,
@@ -354,7 +354,7 @@ public class RouteBySectionAndRecommendationTests : RecommendationsViewBuilderTe
         // Arrange
         var section = new QuestionnaireSectionEntryBuilder().Build();
         ArrangeContentful(new QuestionnaireCategoryEntryBuilder().Build(), section);
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _submissionService
             .GetSubmissionRoutingDataAsync(
                 FocusedEstablishmentId,
@@ -402,7 +402,7 @@ public class RouteBySectionAndRecommendationTests : RecommendationsViewBuilderTe
             new QuestionnaireCategoryEntryBuilder().WithHeaderText("Networking").Build(),
             section
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _submissionService
             .GetSubmissionRoutingDataAsync(
                 FocusedEstablishmentId,
@@ -452,7 +452,7 @@ public class RouteBySectionAndRecommendationTests : RecommendationsViewBuilderTe
         // Arrange
         var section = new QuestionnaireSectionEntryBuilder().Build();
         ArrangeContentful(new QuestionnaireCategoryEntryBuilder().Build(), section);
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _submissionService
             .GetSubmissionRoutingDataAsync(
                 FocusedEstablishmentId,
@@ -498,7 +498,7 @@ public class RouteBySectionAndRecommendationTests : RecommendationsViewBuilderTe
             new QuestionnaireCategoryEntryBuilder().WithoutLandingPage().Build(),
             section
         );
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         _submissionService
             .GetSubmissionRoutingDataAsync(
                 FocusedEstablishmentId,
@@ -537,7 +537,7 @@ public class RouteBySectionAndRecommendationTests : RecommendationsViewBuilderTe
     {
         // Arrange
         ArrangeContentful(null, new QuestionnaireSectionEntryBuilder().Build());
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act & Assert
@@ -559,7 +559,7 @@ public class RouteBySectionAndRecommendationTests : RecommendationsViewBuilderTe
     {
         // Arrange
         ArrangeContentful(new QuestionnaireCategoryEntryBuilder().Build(), null);
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(FocusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(FocusedEstablishment);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act & Assert

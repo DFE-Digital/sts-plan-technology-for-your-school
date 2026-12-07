@@ -2,6 +2,7 @@ using Dfe.PlanTech.Core.Contentful.Models;
 using Dfe.PlanTech.Core.Exceptions;
 using Dfe.PlanTech.Core.Helpers;
 using Dfe.PlanTech.Core.Models;
+using Dfe.PlanTech.Tests.Shared.Builders.Models;
 using Dfe.PlanTech.Tests.Shared.Builders.Sql;
 using Dfe.PlanTech.Web.Controllers;
 using Dfe.PlanTech.Web.ViewModels;
@@ -18,7 +19,6 @@ public class SubmitAnswerAndRedirectTests : QuestionsViewBuilderTestBase
     private const int UserId = 11;
     private const int UserEstablishmentId = 33;
     private const string AnswerId = "answer-1-id";
-    private const string ReturnTo = "check-answers";
 
     private readonly SubmitAnswerInputViewModel _answerInput = new()
     {
@@ -37,6 +37,23 @@ public class SubmitAnswerAndRedirectTests : QuestionsViewBuilderTestBase
             .Returns(new SqlEstablishmentDtoBuilder().WithId(UserEstablishmentId).Build());
     }
 
+    private void ArrangeSelectedSchools(params int[] establishmentIds)
+    {
+        _currentUserProvider.GetFocusedSchoolAsync().Returns((SelectedEstablishmentDataModel?)null);
+        _currentUserProvider.CanSelectSchools.Returns(true);
+        _currentUserProvider
+            .GetSelectedSchools()
+            .Returns(
+                establishmentIds
+                    .Select(establishmentId =>
+                        new SelectedEstablishmentDataModelBuilder()
+                            .WithEstablishmentId(establishmentId)
+                            .Build()
+                    )
+                    .ToList()
+            );
+    }
+
     [Fact]
     public async Task SubmitAnswerAndRedirect_WhenUserCannotSelectSchools_SubmitsAnswerForFocusedEstablishment()
     {
@@ -50,8 +67,7 @@ public class SubmitAnswerAndRedirectTests : QuestionsViewBuilderTestBase
             _answerInput,
             CategorySlug,
             SectionSlug,
-            FirstQuestionSlug,
-            null
+            FirstQuestionSlug
         );
 
         // Assert
@@ -76,8 +92,7 @@ public class SubmitAnswerAndRedirectTests : QuestionsViewBuilderTestBase
     public async Task SubmitAnswerAndRedirect_WhenUserCanSelectSchools_SubmitsAnswerForEachSelectedSchool()
     {
         // Arrange
-        _currentUserProvider.CanSelectSchools.Returns(true);
-        _currentUserProvider.GetSelectedSchoolEstablishmentIds().Returns([101, 102, 103]);
+        ArrangeSelectedSchools(101, 102, 103);
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act
@@ -86,8 +101,7 @@ public class SubmitAnswerAndRedirectTests : QuestionsViewBuilderTestBase
             _answerInput,
             CategorySlug,
             SectionSlug,
-            FirstQuestionSlug,
-            null
+            FirstQuestionSlug
         );
 
         // Assert
@@ -109,8 +123,7 @@ public class SubmitAnswerAndRedirectTests : QuestionsViewBuilderTestBase
     public async Task SubmitAnswerAndRedirect_WhenUserCanSelectSchoolsButNoneAreSelected_ThrowsInvalidOperationException()
     {
         // Arrange
-        _currentUserProvider.CanSelectSchools.Returns(true);
-        _currentUserProvider.GetSelectedSchoolEstablishmentIds().Returns([]);
+        ArrangeSelectedSchools();
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act & Assert
@@ -120,8 +133,7 @@ public class SubmitAnswerAndRedirectTests : QuestionsViewBuilderTestBase
                 _answerInput,
                 CategorySlug,
                 SectionSlug,
-                FirstQuestionSlug,
-                null
+                FirstQuestionSlug
             )
         );
         Assert.Contains("no focused or selected schools", exception.Message);
@@ -143,8 +155,7 @@ public class SubmitAnswerAndRedirectTests : QuestionsViewBuilderTestBase
                 _answerInput,
                 CategorySlug,
                 "missing-section",
-                FirstQuestionSlug,
-                null
+                FirstQuestionSlug
             )
         );
         Assert.Contains("missing-section", exception.Message);
@@ -166,8 +177,7 @@ public class SubmitAnswerAndRedirectTests : QuestionsViewBuilderTestBase
             _answerInput,
             CategorySlug,
             SectionSlug,
-            FirstQuestionSlug,
-            ReturnTo
+            FirstQuestionSlug
         );
 
         // Assert
@@ -200,8 +210,7 @@ public class SubmitAnswerAndRedirectTests : QuestionsViewBuilderTestBase
             new SubmitAnswerInputViewModel(),
             CategorySlug,
             SectionSlug,
-            FirstQuestionSlug,
-            null
+            FirstQuestionSlug
         );
 
         // Assert
@@ -230,8 +239,7 @@ public class SubmitAnswerAndRedirectTests : QuestionsViewBuilderTestBase
             _answerInput,
             CategorySlug,
             SectionSlug,
-            FirstQuestionSlug,
-            null
+            FirstQuestionSlug
         );
 
         // Assert
@@ -266,8 +274,7 @@ public class SubmitAnswerAndRedirectTests : QuestionsViewBuilderTestBase
             _answerInput,
             CategorySlug,
             SectionSlug,
-            FirstQuestionSlug,
-            null
+            FirstQuestionSlug
         );
 
         // Assert
@@ -292,8 +299,7 @@ public class SubmitAnswerAndRedirectTests : QuestionsViewBuilderTestBase
             _answerInput,
             CategorySlug,
             SectionSlug,
-            FirstQuestionSlug,
-            ReturnTo
+            FirstQuestionSlug
         );
 
         // Assert
@@ -304,7 +310,6 @@ public class SubmitAnswerAndRedirectTests : QuestionsViewBuilderTestBase
         Assert.Equal(CategorySlug, redirect.RouteValues["categorySlug"]);
         Assert.Equal(SectionSlug, redirect.RouteValues["sectionSlug"]);
         Assert.Equal(SecondQuestionSlug, redirect.RouteValues["questionSlug"]);
-        Assert.Equal(ReturnTo, redirect.RouteValues["returnTo"]);
     }
 
     [Fact]
@@ -322,8 +327,7 @@ public class SubmitAnswerAndRedirectTests : QuestionsViewBuilderTestBase
             _answerInput,
             CategorySlug,
             SectionSlug,
-            FirstQuestionSlug,
-            null
+            FirstQuestionSlug
         );
 
         // Assert
@@ -342,8 +346,7 @@ public class SubmitAnswerAndRedirectTests : QuestionsViewBuilderTestBase
     public async Task SubmitAnswerAndRedirect_WhenUserCanSelectSchools_RedirectsUsingNextQuestionOfFirstSelectedSchool()
     {
         // Arrange
-        _currentUserProvider.CanSelectSchools.Returns(true);
-        _currentUserProvider.GetSelectedSchoolEstablishmentIds().Returns([101, 102]);
+        ArrangeSelectedSchools(101, 102);
         _questionService.GetNextUnansweredQuestion(101, _section).Returns(_secondQuestion);
         var systemUnderTest = CreateSystemUnderTest();
 
@@ -353,8 +356,7 @@ public class SubmitAnswerAndRedirectTests : QuestionsViewBuilderTestBase
             _answerInput,
             CategorySlug,
             SectionSlug,
-            FirstQuestionSlug,
-            null
+            FirstQuestionSlug
         );
 
         // Assert

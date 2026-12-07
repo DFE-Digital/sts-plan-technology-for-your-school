@@ -181,7 +181,7 @@ public class BannerConditionsContextProviderTests
     )
     {
         _currentUser
-            .GetFocusedEstablishmentAsync()
+            .GetFocusedSchoolAsync()
             .Returns(new SelectedEstablishmentDataModelBuilder().WithEstablishmentId(1).Build());
 
         var questionnaireSectionEntry = new QuestionnaireSectionEntry
@@ -244,7 +244,7 @@ public class BannerConditionsContextProviderTests
     )
     {
         _currentUser
-            .GetFocusedEstablishmentAsync()
+            .GetFocusedSchoolAsync()
             .Returns(new SelectedEstablishmentDataModelBuilder().WithEstablishmentId(1).Build());
 
         var questionnaireSectionEntry = new RecommendationChunkEntry

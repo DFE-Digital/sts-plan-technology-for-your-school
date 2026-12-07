@@ -155,7 +155,7 @@ public class CategoryLandingViewComponentViewBuilderTests
     {
         _currentUserProvider.UserId.Returns(UserId);
         _currentUserProvider
-            .GetFocusedEstablishmentAsync()
+            .GetFocusedSchoolAsync()
             .Returns(
                 new SelectedEstablishmentDataModelBuilder()
                     .WithEstablishmentId(FocusedEstablishmentId)

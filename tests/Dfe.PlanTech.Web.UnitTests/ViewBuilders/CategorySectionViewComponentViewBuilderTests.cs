@@ -155,7 +155,7 @@ public class CategorySectionViewComponentViewBuilderTests
             LandingPage = new PageEntry { Slug = "networks-landing" },
             Sections = [FirstSection, SecondSection],
         };
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(_focusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(_focusedEstablishment);
         _submissionService
             .GetSectionStatusesForSchoolAsync(
                 FocusedEstablishmentId,
@@ -197,7 +197,7 @@ public class CategorySectionViewComponentViewBuilderTests
             LandingPage = new PageEntry { Slug = "networks-landing" },
             Sections = [FirstSection, SecondSection],
         };
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(_focusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(_focusedEstablishment);
         _submissionService
             .GetSectionStatusesForSchoolAsync(
                 FocusedEstablishmentId,
@@ -234,7 +234,7 @@ public class CategorySectionViewComponentViewBuilderTests
             Sections = [FirstSection],
             Content = [firstContent, secondContent],
         };
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(_focusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(_focusedEstablishment);
         _submissionService
             .GetSectionStatusesForSchoolAsync(
                 FocusedEstablishmentId,
@@ -262,7 +262,7 @@ public class CategorySectionViewComponentViewBuilderTests
             Sections = [FirstSection],
             Content = [],
         };
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(_focusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(_focusedEstablishment);
         _submissionService
             .GetSectionStatusesForSchoolAsync(
                 FocusedEstablishmentId,
@@ -290,7 +290,7 @@ public class CategorySectionViewComponentViewBuilderTests
             LandingPage = null,
             Sections = [FirstSection],
         };
-        _currentUserProvider.GetFocusedEstablishmentAsync().Returns(_focusedEstablishment);
+        _currentUserProvider.GetFocusedSchoolAsync().Returns(_focusedEstablishment);
         _submissionService
             .GetSectionStatusesForSchoolAsync(
                 FocusedEstablishmentId,
@@ -526,6 +526,6 @@ public class CategorySectionViewComponentViewBuilderTests
         await systemUnderTest.BuildViewModelAsync(category, CategoryLandingContext.MAT);
 
         // Assert
-        await _currentUserProvider.DidNotReceive().GetFocusedEstablishmentAsync();
+        await _currentUserProvider.DidNotReceive().GetFocusedSchoolAsync();
     }
 }

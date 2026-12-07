@@ -549,7 +549,7 @@ public class NotifyServiceTests
                 Arg.Is<Dictionary<string, object>>(d =>
                     (string)d["name of user"] == "John"
                     && (string)d["school"] == "Test MAT"
-                    && (string)d["standard"] == "digital leadership"
+                    && (string)d["standard"] == "Digital leadership"
                     && (string)d["user message"] == string.Empty
                     && (string)d["recommendation name"] == "Test Recommendation"
                     && d.ContainsKey("recommendation")

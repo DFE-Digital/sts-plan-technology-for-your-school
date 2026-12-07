@@ -1,9 +1,12 @@
+using Dfe.PlanTech.Application.Providers.Interfaces;
 using Dfe.PlanTech.Core.Constants;
 using Dfe.PlanTech.Core.Contentful.Models;
 using Dfe.PlanTech.Core.Exceptions;
+using Dfe.PlanTech.Core.Models;
 using Dfe.PlanTech.Web.Controllers;
 using Dfe.PlanTech.Web.Handlers;
 using Dfe.PlanTech.Web.ViewBuilders.Interfaces;
+using Dfe.PlanTech.Web.ViewModels.Inputs;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
@@ -17,23 +20,25 @@ public class ReviewAnswersControllerTests
 {
     private const string CategorySlug = "category-slug";
     private const string SectionSlug = "section-slug";
-    private const string SectionName = "Section Name";
     private const string ErrorMessage = "error-message";
 
     private readonly FakeLogger<ReviewAnswersController> _logger = new();
-    private readonly IUserJourneyMissingContentExceptionHandler _userJourneyMissingContentExceptionHandler =
-        Substitute.For<IUserJourneyMissingContentExceptionHandler>();
+    private readonly ICurrentUserProvider _currentUserProvider =
+        Substitute.For<ICurrentUserProvider>();
     private readonly IReviewAnswersViewBuilder _reviewAnswersViewBuilder =
         Substitute.For<IReviewAnswersViewBuilder>();
     private readonly ISelfAssessmentSummaryViewBuilder _selfAssessmentSummaryViewBuilder =
         Substitute.For<ISelfAssessmentSummaryViewBuilder>();
+    private readonly IUserJourneyMissingContentExceptionHandler _userJourneyMissingContentExceptionHandler =
+        Substitute.For<IUserJourneyMissingContentExceptionHandler>();
 
     private ReviewAnswersController CreateSystemUnderTest() =>
         new(
             _logger,
-            _userJourneyMissingContentExceptionHandler,
+            _currentUserProvider,
             _reviewAnswersViewBuilder,
-            _selfAssessmentSummaryViewBuilder
+            _selfAssessmentSummaryViewBuilder,
+            _userJourneyMissingContentExceptionHandler
         )
         {
             TempData = new TempDataDictionary(
@@ -43,7 +48,7 @@ public class ReviewAnswersControllerTests
         };
 
     [Fact]
-    public void Constructor_WhenExceptionHandlerIsNull_ThrowsArgumentNullException()
+    public void Constructor_WhenCurrentUserProviderIsNull_ThrowsArgumentNullException()
     {
         // Act & Assert
         var exception = Assert.Throws<ArgumentNullException>(() =>
@@ -51,10 +56,11 @@ public class ReviewAnswersControllerTests
                 _logger,
                 null!,
                 _reviewAnswersViewBuilder,
-                _selfAssessmentSummaryViewBuilder
+                _selfAssessmentSummaryViewBuilder,
+                _userJourneyMissingContentExceptionHandler
             )
         );
-        Assert.Equal("userJourneyMissingContentExceptionHandler", exception.ParamName);
+        Assert.Equal("currentUser", exception.ParamName);
     }
 
     [Fact]
@@ -64,9 +70,10 @@ public class ReviewAnswersControllerTests
         var exception = Assert.Throws<ArgumentNullException>(() =>
             new ReviewAnswersController(
                 _logger,
-                _userJourneyMissingContentExceptionHandler,
+                _currentUserProvider,
                 null!,
-                _selfAssessmentSummaryViewBuilder
+                _selfAssessmentSummaryViewBuilder,
+                _userJourneyMissingContentExceptionHandler
             )
         );
         Assert.Equal("reviewAnswersViewBuilder", exception.ParamName);
@@ -79,12 +86,29 @@ public class ReviewAnswersControllerTests
         var exception = Assert.Throws<ArgumentNullException>(() =>
             new ReviewAnswersController(
                 _logger,
-                _userJourneyMissingContentExceptionHandler,
+                _currentUserProvider,
                 _reviewAnswersViewBuilder,
-                null!
+                null!,
+                _userJourneyMissingContentExceptionHandler
             )
         );
         Assert.Equal("selfAssessmentSummaryViewBuilder", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenExceptionHandlerIsNull_ThrowsArgumentNullException()
+    {
+        // Act & Assert
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new ReviewAnswersController(
+                _logger,
+                _currentUserProvider,
+                _reviewAnswersViewBuilder,
+                _selfAssessmentSummaryViewBuilder,
+                null!
+            )
+        );
+        Assert.Equal("userJourneyMissingContentExceptionHandler", exception.ParamName);
     }
 
     [Fact]
@@ -231,50 +255,49 @@ public class ReviewAnswersControllerTests
     }
 
     [Fact]
-    public async Task ConfirmCheckAnswers_WhenCalled_SetsSectionNameInTempDataAndReturnsViewBuilderResult()
+    public async Task ConfirmCheckAnswers_WhenCalled_RestoresSelectedSchoolsAndReturnsViewBuilderResult()
     {
         // Arrange
         var systemUnderTest = CreateSystemUnderTest();
+        var inputModel = new ConfirmCheckAnswersInputViewModel { SubmissionId = "9001" };
         var expectedResult = new OkResult();
         _reviewAnswersViewBuilder
-            .ConfirmCheckAnswers(systemUnderTest, CategorySlug, SectionSlug, SectionName)
+            .ConfirmCheckAnswers(systemUnderTest, CategorySlug, SectionSlug)
             .Returns(expectedResult);
 
         // Act
         var result = await systemUnderTest.ConfirmCheckAnswers(
             CategorySlug,
             SectionSlug,
-            SectionName
+            inputModel
         );
 
         // Assert
         Assert.Same(expectedResult, result);
-        Assert.Equal(
-            SectionName,
-            systemUnderTest.TempData[StatePassingMechanismConstants.SectionName]
-        );
+        await _currentUserProvider.Received(1).SetSelectedSchoolsAsync(inputModel);
     }
 
     [Theory]
-    [InlineData(null, SectionSlug, SectionName)]
-    [InlineData(" ", SectionSlug, SectionName)]
-    [InlineData(CategorySlug, null, SectionName)]
-    [InlineData(CategorySlug, " ", SectionName)]
-    [InlineData(CategorySlug, SectionSlug, null)]
-    [InlineData(CategorySlug, SectionSlug, " ")]
-    public async Task ConfirmCheckAnswers_WhenArgumentIsNullOrWhitespace_ThrowsArgumentException(
+    [InlineData(null, SectionSlug)]
+    [InlineData(" ", SectionSlug)]
+    [InlineData(CategorySlug, null)]
+    [InlineData(CategorySlug, " ")]
+    public async Task ConfirmCheckAnswers_WhenSlugIsNullOrWhitespace_ThrowsArgumentExceptionWithoutRestoringSchools(
         string? categorySlug,
-        string? sectionSlug,
-        string? sectionName
+        string? sectionSlug
     )
     {
         // Arrange
         var systemUnderTest = CreateSystemUnderTest();
+        var inputModel = new ConfirmCheckAnswersInputViewModel { SubmissionId = "9001" };
 
         // Act & Assert
         await Assert.ThrowsAnyAsync<ArgumentException>(() =>
-            systemUnderTest.ConfirmCheckAnswers(categorySlug!, sectionSlug!, sectionName!)
+            systemUnderTest.ConfirmCheckAnswers(categorySlug!, sectionSlug!, inputModel)
         );
+        await _currentUserProvider
+            .DidNotReceiveWithAnyArgs()
+            .SetSelectedSchoolsAsync(default(FocusedAndSelectedSchoolsModel)!);
     }
 
     [Fact]
