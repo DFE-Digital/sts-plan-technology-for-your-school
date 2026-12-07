@@ -287,6 +287,14 @@ FROM
 		AND erh.newStatus = s.recommendationStatus
 		AND erh.noteText IS NULL
 		AND erh.responseId IS NULL
+    AND s.responseId IS NOT NULL
+    AND EXISTS
+    (
+      SELECT 1
+      FROM dbo.response resp
+      WHERE resp.id = s.responseId
+        AND resp.dateCreated <= erh.dateCreated
+    )
 ;
 
 -- Check the counts
