@@ -312,14 +312,18 @@ public class QuestionsViewBuilder(
         string sectionSlug
     )
     {
-        var focusedEstablishmentId = (await CurrentUser.GetFocusedSchoolAsync()).EstablishmentId;
+        var focusedSchool = await CurrentUser.GetFocusedSchoolAsync()
+            ?? throw new InvalidOperationException(
+                "Cannot continue self-assessment as there is no focused school."
+            );
+
         var section = await ContentfulService.GetSectionBySlugAsync(sectionSlug)
             ?? throw new ContentfulDataUnavailableException(
                 $"Could not find section for slug {sectionSlug}"
             );
 
         var submissionModel = await _submissionService.GetLatestSubmissionResponsesModel(
-            focusedEstablishmentId,
+            focusedSchool.EstablishmentId,
             section,
             status: null
         );
@@ -340,11 +344,6 @@ public class QuestionsViewBuilder(
 
             return controller.View(RestartObsoleteAssessmentView, restartObsoleteViewModel);
         }
-        ;
-
-        var establishment = await establishmentService.GetEstablishmentByIdAsync(
-            focusedEstablishmentId
-        );
 
         var viewModel = new ContinueSelfAssessmentViewModel
         {
@@ -356,7 +355,7 @@ public class QuestionsViewBuilder(
             Responses = submissionModel.Responses,
             CategorySlug = categorySlug,
             SectionSlug = sectionSlug,
-            SchoolName = establishment?.OrgName ?? string.Empty,
+            SchoolName = focusedSchool.Name ?? string.Empty,
         };
 
         return controller.View(ContinueSelfAssessmentView, viewModel);
@@ -369,7 +368,11 @@ public class QuestionsViewBuilder(
         bool isObsoleteSubmissionFlow
     )
     {
-        var focusedEstablishmentId = (await CurrentUser.GetFocusedSchoolAsync()).EstablishmentId;
+        var focusedSchool = await CurrentUser.GetFocusedSchoolAsync()
+            ?? throw new InvalidOperationException(
+                "Cannot continue self-assessment as there is no focused school."
+            );
+
         var section = await ContentfulService.GetSectionBySlugAsync(sectionSlug)
             ?? throw new ContentfulDataUnavailableException(
                 $"Could not find interstitial page for section {sectionSlug}"
@@ -378,7 +381,7 @@ public class QuestionsViewBuilder(
         if (!isObsoleteSubmissionFlow)
         {
             await _submissionService.SetSubmissionInaccessibleAsync(
-                focusedEstablishmentId,
+                focusedSchool.EstablishmentId,
                 section.Id
             );
         }
@@ -397,8 +400,8 @@ public class QuestionsViewBuilder(
         string sectionSlug
     )
     {
-        var focusedEstablishment = await CurrentUser.GetFocusedSchoolAsync();
-        var focusedEstablishmentId = focusedEstablishment?.EstablishmentId
+        var focusedSchool = await CurrentUser.GetFocusedSchoolAsync();
+        var focusedSchoolId = focusedSchool?.EstablishmentId
             ?? throw new InvalidOperationException("User has no focused school");
 
         var section = await ContentfulService.GetSectionBySlugAsync(sectionSlug)
@@ -406,10 +409,7 @@ public class QuestionsViewBuilder(
                 $"Could not find interstitial page for section {sectionSlug}"
             );
 
-        await _submissionService.RestoreInaccessibleSubmissionAsync(
-            focusedEstablishmentId,
-            section.Id
-        );
+        await _submissionService.RestoreInaccessibleSubmissionAsync(focusedSchoolId, section.Id);
 
         return controller.RedirectToAction(
             nameof(QuestionsController.GetNextUnansweredQuestion),

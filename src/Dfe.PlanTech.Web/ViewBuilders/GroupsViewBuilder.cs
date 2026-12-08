@@ -439,25 +439,6 @@ public class GroupsViewBuilder(
         List<SelectedEstablishmentDataModel> selectedSchools =
             await GetSelectedSchoolsWithSubmissionStatuses(section);
 
-        // Required for the continue self-assessment page.
-        if (selectedSchools.Count == 1)
-        {
-            var school = selectedSchools.Single();
-            await CurrentUser.SetFocusedEstablishmentAsync(school.Urn, school.Name);
-        }
-
-        // If it's a single school with a submission in progress, redirect to it
-        if (
-            selectedSchools.Count == 1
-            && selectedSchools.Single().LatestSubmissionStatus == SubmissionStatus.InProgress
-        )
-        {
-            return controller.RedirectToRoute(
-                QuestionsController.GetContinueSelfAssessmentAction,
-                new { categorySlug, sectionSlug }
-            );
-        }
-
         foreach (var selectedSchool in selectedSchools)
         {
             if (selectedSchool.LatestSubmissionStatus == SubmissionStatus.InProgress)
