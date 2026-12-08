@@ -450,7 +450,6 @@ public class NotifyServiceTests
             );
     }
 
-
     [Fact]
     public void SendMatStandardEmail_WhenCalled_SendsExpectedPersonalisation()
     {
@@ -486,12 +485,7 @@ public class NotifyServiceTests
             )
             .Returns(expectedResults);
 
-        var result = sut.SendMatStandardEmail(
-            model,
-            sections,
-             "Test MAT",
-            "Digital Standards"
-        );
+        var result = sut.SendMatStandardEmail(model, sections, "Test MAT", "Digital Standards");
 
         Assert.Same(expectedResults, result);
 
@@ -508,9 +502,7 @@ public class NotifyServiceTests
                     && ((string)d["recommendations mat"]).Contains(
                         "## Recommendations for digital technology registers"
                     )
-                    && ((string)d["recommendations mat"]).Contains(
-                        "1. Assign a digital lead"
-                    )
+                    && ((string)d["recommendations mat"]).Contains("1. Assign a digital lead")
                     && !((string)d["recommendations mat"]).Contains("self-assessment")
                 ),
                 Arg.Any<string>(),
@@ -557,7 +549,7 @@ public class NotifyServiceTests
                 Arg.Is<Dictionary<string, object>>(d =>
                     (string)d["name of user"] == "John"
                     && (string)d["school"] == "Test MAT"
-                    && (string)d["standard"] == "digital leadership"
+                    && (string)d["standard"] == "Digital leadership"
                     && (string)d["user message"] == string.Empty
                     && (string)d["recommendation name"] == "Test Recommendation"
                     && d.ContainsKey("recommendation")

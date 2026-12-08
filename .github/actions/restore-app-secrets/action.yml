@@ -48,16 +48,9 @@ inputs:
   servicebus_secret_name:
     description: Service Bus connection string secret name
     required: false
-    default: connectionstrings--servicebusconnection
+    default: connectionstrings--servicebus
   servicebus_namespace:
     description: Service Bus namespace
-    required: true
-  appinsights_secret_name:
-    description: App Insights connection string secret name
-    required: false
-    default: applicationinsights--connectionstring
-  appinsights_name:
-    description: Application Insights name
     required: true
 
 runs:
@@ -186,7 +179,8 @@ runs:
         SB_CONN=$(az servicebus namespace authorization-rule keys list \
           --resource-group "$RG" \
           --namespace-name "${{ inputs.servicebus_namespace }}" \
-          --name RootManageSharedAccessKey \
+          --queue-name contentful \
+          --name azurefunction \
           --query primaryConnectionString \
           -o tsv)
 
@@ -194,19 +188,6 @@ runs:
           --vault-name "$TARGET_KV" \
           --name "${{ inputs.servicebus_secret_name }}" \
           --value "$SB_CONN" \
-          >/dev/null
-
-        echo "Updating Application Insights connection string..."
-        AI_CONN=$(az monitor app-insights component show \
-          --app "${{ inputs.appinsights_name }}" \
-          --resource-group "$RG" \
-          --query connectionString \
-          -o tsv)
-
-        az keyvault secret set \
-          --vault-name "$TARGET_KV" \
-          --name "${{ inputs.appinsights_secret_name }}" \
-          --value "$AI_CONN" \
           >/dev/null
 
         echo "Secrets restored and values updated."
