@@ -43,17 +43,41 @@ jobs:
           CONNECTION_STRING="Server=tcp:localhost,1433;Initial Catalog=master;Persist Security Info=False;User ID=${{ env.FAKE_USERNAME }};Password=${{ env.FAKE_PASSWORD }};MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=True;Connection Timeout=30;"
           echo "CONNECTION_STRING=$CONNECTION_STRING" >> $GITHUB_OUTPUT
 
-      - name: Pull Azure SQL Edge Docker Image
+      - name: Pull SQL Server 2025 Docker Image
         shell: bash
-        run: docker pull mcr.microsoft.com/azure-sql-edge:latest
+        run: docker pull mcr.microsoft.com/mssql/server:2025-latest
 
-      - name: Start Azure SQL Edge Instance
+      - name: Start SQL Server 2025 Instance
         shell: bash
-        run: docker run --cap-add SYS_PTRACE -e 'ACCEPT_EULA=1' -e 'MSSQL_SA_PASSWORD=${{ env.FAKE_PASSWORD }}' -p 1433:1433 --name azuresqledge -d mcr.microsoft.com/azure-sql-edge
+        run: |
+          docker run \
+            -e 'ACCEPT_EULA=Y' \
+            -e 'MSSQL_SA_PASSWORD=${{ env.FAKE_PASSWORD }}' \
+            -e 'MSSQL_PID=Developer' \
+            -p 1433:1433 \
+            --name sqlserver2025 \
+            -d mcr.microsoft.com/mssql/server:2025-latest
 
-      - name: Wait for Docker Image to Startup
+      - name: Wait for SQL Server to Startup
         shell: bash
-        run: sleep 16s
+        run: |
+          for i in {1..30}; do
+            if docker exec sqlserver2025 /opt/mssql-tools18/bin/sqlcmd \
+              -S localhost \
+              -U "${{ env.FAKE_USERNAME }}" \
+              -P "${{ env.FAKE_PASSWORD }}" \
+              -C -b -Q "SELECT 1" > /dev/null 2>&1; then
+              echo "SQL Server is ready"
+              exit 0
+            fi
+
+            echo "Waiting for SQL Server to start..."
+            sleep 2
+          done
+
+          echo "SQL Server failed to start"
+          docker logs sqlserver2025
+          exit 1
 
       - name: Run Database Upgrader
         shell: bash
