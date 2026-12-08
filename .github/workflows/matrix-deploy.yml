@@ -98,7 +98,7 @@ jobs:
     if: needs.set-env.outputs.allow-deploy-to-test == 'true'
     permissions:
       contents: read
-      id-token: write    
+      id-token: write
     strategy:
       max-parallel: 1
       fail-fast: true
@@ -112,30 +112,13 @@ jobs:
       run-e2e-tests: true
     secrets: inherit
 
-  generate-subtopic-visualisations:
-    needs: [set-env, deploy-to-test]
-    name: Run the visualisation workflow against staging content.
-    if: needs.set-env.outputs.allow-deploy-to-staging == 'true'
-    permissions:
-      contents: read
-      id-token: write    
-    strategy:
-      max-parallel: 1
-      fail-fast: true
-      matrix:
-        target: [Staging]
-    uses: ./.github/workflows/qa-viz.yml
-    with:
-      environment: ${{ matrix.target }}
-    secrets: inherit
-
   deploy-to-staging:
     needs: [set-env, deploy-to-test]
     name: Deployment to Staging
     if: needs.set-env.outputs.allow-deploy-to-staging == 'true'
     permissions:
       contents: read
-      id-token: write    
+      id-token: write
     strategy:
       max-parallel: 1
       fail-fast: true
@@ -155,7 +138,7 @@ jobs:
     if: needs.set-env.outputs.allow-deploy-to-production == 'true'
     permissions:
       contents: read
-      id-token: write    
+      id-token: write
     strategy:
       max-parallel: 1
       fail-fast: true
