@@ -113,7 +113,7 @@ FROM
 			ras.recommendationRef,
 			ras.recommendationStatus
 		FROM
-			migration.recommendationAnswerStatus ras
+			contentful.recommendationAnswerStatus ras
 		WHERE
 			ras.answerRef = a.contentfulRef
 	) ras
@@ -238,7 +238,7 @@ INTO
   temp.submissionResponseRecommendations
 FROM
 	dbo.submission s
-	JOIN migration.sectionRecommendation sr ON sr.sectionRef = s.sectionId
+	JOIN contentful.sectionRecommendation sr ON sr.sectionRef = s.sectionId
 	JOIN dbo.response r ON r.submissionId = s.id
 	LEFT JOIN temp.responseRecommendations rr ON rr.submissionId = s.id AND rr.recommendationRef = sr.recommendationRef
 	LEFT JOIN dbo.recommendation rec ON rec.contentfulRef = sr.recommendationRef

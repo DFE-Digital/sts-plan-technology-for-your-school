@@ -136,7 +136,7 @@ public class NotifyService(INotifyWorkflow notifyWorkflow) : INotifyService
         {
             { NameOfUserPersonalisation, model.NameOfUser },
             { SchoolPersonalisation, matName },
-            { StandardPersonalisation, categoryName.ToLowerInvariant() },
+            { StandardPersonalisation, categoryName },
             { UserMessagePersonalisation, userMessage },
             { "recommendation name", recommendationHeader },
             { "recommendation", recommendationMarkdown },
