@@ -72,8 +72,8 @@ INTO
 	temp.questionRecommendationMap
 FROM
 	questionSections qs
-	JOIN migration.sectionQuestion msq ON msq.sectionRef = qs.sectionId
-	JOIN migration.question mq ON
+	JOIN contentful.sectionQuestion msq ON msq.sectionRef = qs.sectionId
+	JOIN contentful.question mq ON
 		mq.contentfulRef = msq.questionRef
     AND (mq.internalName + ' ') LIKE
     '%question ' +
@@ -391,8 +391,8 @@ FROM
   JOIN dbo.response r ON r.id = pam.newResponseId
   JOIN dbo.question q ON q.id = r.questionId
   JOIN dbo.submission s ON s.id = r.submissionId
-  LEFT JOIN migration.sectionQuestion msq ON msq.sectionRef = s.sectionId AND msq.questionRef = q.contentfulRef
-  LEFT JOIN migration.section ms ON ms.contentfulRef = msq.sectionRef
+  LEFT JOIN contentful.sectionQuestion msq ON msq.sectionRef = s.sectionId AND msq.questionRef = q.contentfulRef
+  LEFT JOIN contentful.section ms ON ms.contentfulRef = msq.sectionRef
 WHERE
   erh.userId != r.userId
   OR erh.establishmentId != s.establishmentId
@@ -420,8 +420,8 @@ FROM
   JOIN dbo.response r ON r.id = pam.newResponseId
   JOIN dbo.question q ON q.id = r.questionId
   JOIN dbo.submission s ON s.id = r.submissionId
-  LEFT JOIN migration.sectionQuestion msq ON msq.sectionRef = s.sectionId AND msq.questionRef = q.contentfulRef
-  LEFT JOIN migration.section ms ON ms.contentfulRef = msq.sectionRef
+  LEFT JOIN contentful.sectionQuestion msq ON msq.sectionRef = s.sectionId AND msq.questionRef = q.contentfulRef
+  LEFT JOIN contentful.section ms ON ms.contentfulRef = msq.sectionRef
 WHERE
   erh.responseId IS NULL
 ;
