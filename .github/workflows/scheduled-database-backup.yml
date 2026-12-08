@@ -20,6 +20,9 @@ jobs:
       fail-fast: true
       matrix:
         target: ${{ inputs.environment }}
+    permissions:
+      id-token: write
+      contents: read
     uses: ./.github/workflows/back-up-database.yml
     with:
       environment: ${{ inputs.environment || 'ProductionUnprotected' }}
