@@ -35,6 +35,8 @@ BEGIN
 END
 ;
 
+GO
+
 -- Build new estRecHist data in the same way as we did for
 -- the November migration.
 
