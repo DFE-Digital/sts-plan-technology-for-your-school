@@ -69,7 +69,7 @@ public class GroupWorkflow(
 
         foreach (var est in establishments)
         {
-            var submission = groupLatestSubmissions.FirstOrDefault(s =>
+            var submission = groupLatestSubmissions.Find(s =>
                 s.Establishment.EstablishmentRef == est.EstablishmentRef
             );
 

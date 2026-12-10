@@ -209,9 +209,7 @@ public class NotifyService(INotifyWorkflow notifyWorkflow) : INotifyService
 
         foreach (var section in sections)
         {
-            var sectionStatus = sectionStatuses.FirstOrDefault(ss =>
-                ss.SectionId.Equals(section.Id)
-            );
+            var sectionStatus = sectionStatuses.Find(ss => ss.SectionId.Equals(section.Id));
             var coreRecommendationIds = section.CoreRecommendations.Select(cr => cr.Id).ToList();
 
             var sectionRecommendationStatuses = recommendationStatuses
