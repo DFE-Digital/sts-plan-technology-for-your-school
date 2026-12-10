@@ -159,9 +159,7 @@ public class RouteToContinueSelfAssessmentPageTests : QuestionsViewBuilderTestBa
                     DateLastUpdated = DateLastUpdated,
                 }
             );
-        _establishmentService
-            .GetEstablishmentByIdAsync(FocusedEstablishmentId)
-            .Returns(_focusedEstablishmentDto);
+
         var systemUnderTest = CreateSystemUnderTest();
 
         // Act
@@ -184,46 +182,5 @@ public class RouteToContinueSelfAssessmentPageTests : QuestionsViewBuilderTestBa
         Assert.Equal(CategorySlug, model.CategorySlug);
         Assert.Equal(SectionSlug, model.SectionSlug);
         Assert.Equal(FocusedSchoolName, model.SchoolName);
-    }
-
-    [Fact]
-    public async Task RouteToContinueSelfAssessmentPage_WhenEstablishmentHasNoName_ReturnsViewWithEmptySchoolName()
-    {
-        // Arrange
-        _submissionService
-            .GetLatestSubmissionResponsesModel(
-                FocusedEstablishmentId,
-                _section,
-                (SubmissionStatus?)null
-            )
-            .Returns(
-                new SubmissionResponsesModel(1, _responses)
-                {
-                    Status = SubmissionStatus.InProgress,
-                    DateCreated = DateCreated,
-                    DateLastUpdated = DateLastUpdated,
-                }
-            );
-        _establishmentService
-            .GetEstablishmentByIdAsync(FocusedEstablishmentId)
-            .Returns(
-                new SqlEstablishmentDtoBuilder()
-                    .WithId(FocusedEstablishmentId)
-                    .WithOrgName(null)
-                    .Build()
-            );
-        var systemUnderTest = CreateSystemUnderTest();
-
-        // Act
-        var result = await systemUnderTest.RouteToContinueSelfAssessmentPage(
-            _controller,
-            CategorySlug,
-            SectionSlug
-        );
-
-        // Assert
-        var view = Assert.IsType<ViewResult>(result);
-        var model = Assert.IsType<ContinueSelfAssessmentViewModel>(view.Model);
-        Assert.Equal(string.Empty, model.SchoolName);
     }
 }

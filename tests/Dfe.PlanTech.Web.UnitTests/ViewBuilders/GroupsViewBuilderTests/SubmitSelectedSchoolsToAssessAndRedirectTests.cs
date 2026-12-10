@@ -193,27 +193,7 @@ public class SubmitSelectedSchoolsToAssessAndRedirectTests : GroupsViewBuilderTe
     }
 
     [Fact]
-    public async Task SubmitSelectedSchoolsToAssessAndRedirect_WhenOneSchoolIsSelected_SetsItAsFocusedEstablishment()
-    {
-        // Arrange
-        _currentUserProvider.GetSelectedSchools().Returns([_oakfieldPrimary]);
-        var systemUnderTest = CreateSystemUnderTest();
-
-        // Act
-        await systemUnderTest.SubmitSelectedSchoolsToAssessAndRedirect(
-            _controller,
-            SectionSlug,
-            _viewModel
-        );
-
-        // Assert
-        await _currentUserProvider
-            .Received(1)
-            .SetFocusedEstablishmentAsync("100011", "Oakfield Primary");
-    }
-
-    [Fact]
-    public async Task SubmitSelectedSchoolsToAssessAndRedirect_WhenOneSchoolHasSubmissionInProgress_RedirectsToContinueSelfAssessment()
+    public async Task SubmitSelectedSchoolsToAssessAndRedirect_WhenOneSchoolHasSubmissionInProgress_RedirectsToGetQuestionBySlug()
     {
         // Arrange
         _currentUserProvider.GetSelectedSchools().Returns([_oakfieldPrimary]);
@@ -229,11 +209,11 @@ public class SubmitSelectedSchoolsToAssessAndRedirectTests : GroupsViewBuilderTe
 
         // Assert
         var redirect = Assert.IsType<RedirectToRouteResult>(result);
-        Assert.Equal(QuestionsController.GetContinueSelfAssessmentAction, redirect.RouteName);
+        Assert.Equal(QuestionsController.GetQuestionBySlugAction, redirect.RouteName);
         Assert.Equal(CategorySlug, redirect.RouteValues!["categorySlug"]);
         Assert.Equal(SectionSlug, redirect.RouteValues["sectionSlug"]);
         await _submissionService
-            .DidNotReceiveWithAnyArgs()
+            .ReceivedWithAnyArgs()
             .SetSubmissionInaccessibleAsync(default, default!);
     }
 

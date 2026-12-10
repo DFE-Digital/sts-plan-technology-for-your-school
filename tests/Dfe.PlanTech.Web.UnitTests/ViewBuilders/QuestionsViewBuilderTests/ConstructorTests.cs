@@ -30,7 +30,6 @@ public class ConstructorTests : QuestionsViewBuilderTestBase
                         _contentfulOptions,
                         _contentfulService,
                         _currentUserProvider,
-                        _establishmentService,
                         _questionService,
                         _recommendationService,
                         _submissionService
@@ -49,7 +48,6 @@ public class ConstructorTests : QuestionsViewBuilderTestBase
                         _contentfulOptions,
                         _contentfulService,
                         _currentUserProvider,
-                        _establishmentService,
                         _questionService,
                         _recommendationService,
                         _submissionService
@@ -68,7 +66,6 @@ public class ConstructorTests : QuestionsViewBuilderTestBase
                         null!,
                         _contentfulService,
                         _currentUserProvider,
-                        _establishmentService,
                         _questionService,
                         _recommendationService,
                         _submissionService
@@ -87,7 +84,6 @@ public class ConstructorTests : QuestionsViewBuilderTestBase
                         _contentfulOptions,
                         null!,
                         _currentUserProvider,
-                        _establishmentService,
                         _questionService,
                         _recommendationService,
                         _submissionService
@@ -105,26 +101,6 @@ public class ConstructorTests : QuestionsViewBuilderTestBase
                         _errorMessages,
                         _contentfulOptions,
                         _contentfulService,
-                        null!,
-                        _establishmentService,
-                        _questionService,
-                        _recommendationService,
-                        _submissionService
-                    )
-                )
-                .ParamName
-        );
-        Assert.Equal(
-            "establishmentService",
-            Assert
-                .Throws<ArgumentNullException>(() =>
-                    new QuestionsViewBuilder(
-                        _logger,
-                        _contactOptions,
-                        _errorMessages,
-                        _contentfulOptions,
-                        _contentfulService,
-                        _currentUserProvider,
                         null!,
                         _questionService,
                         _recommendationService,
@@ -144,7 +120,6 @@ public class ConstructorTests : QuestionsViewBuilderTestBase
                         _contentfulOptions,
                         _contentfulService,
                         _currentUserProvider,
-                        _establishmentService,
                         null!,
                         _recommendationService,
                         _submissionService
@@ -163,7 +138,6 @@ public class ConstructorTests : QuestionsViewBuilderTestBase
                         _contentfulOptions,
                         _contentfulService,
                         _currentUserProvider,
-                        _establishmentService,
                         _questionService,
                         null!,
                         _submissionService
@@ -182,7 +156,6 @@ public class ConstructorTests : QuestionsViewBuilderTestBase
                         _contentfulOptions,
                         _contentfulService,
                         _currentUserProvider,
-                        _establishmentService,
                         _questionService,
                         _recommendationService,
                         null!

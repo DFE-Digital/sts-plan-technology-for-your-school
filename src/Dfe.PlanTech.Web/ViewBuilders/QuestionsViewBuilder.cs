@@ -24,7 +24,6 @@ public class QuestionsViewBuilder(
     ContentfulOptionsConfiguration contentfulOptions,
     IContentfulService contentfulService,
     ICurrentUserProvider currentUser,
-    IEstablishmentService establishmentService,
     IQuestionService questionService,
     IRecommendationService recommendationService,
     ISubmissionService submissionService
@@ -36,8 +35,6 @@ public class QuestionsViewBuilder(
         ?? throw new ArgumentNullException(nameof(errorMessages));
     private readonly ContentfulOptionsConfiguration _contentfulOptions = contentfulOptions
         ?? throw new ArgumentNullException(nameof(contentfulOptions));
-    private readonly IEstablishmentService establishmentService = establishmentService
-        ?? throw new ArgumentNullException(nameof(establishmentService));
     private readonly IQuestionService _questionService = questionService
         ?? throw new ArgumentNullException(nameof(questionService));
     private readonly IRecommendationService _recommendationService = recommendationService

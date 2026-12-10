@@ -32,8 +32,6 @@ public abstract class QuestionsViewBuilderTestBase
     protected readonly IContentfulService _contentfulService = Substitute.For<IContentfulService>();
     protected readonly ICurrentUserProvider _currentUserProvider =
         Substitute.For<ICurrentUserProvider>();
-    protected readonly IEstablishmentService _establishmentService =
-        Substitute.For<IEstablishmentService>();
     protected readonly IQuestionService _questionService = Substitute.For<IQuestionService>();
     protected readonly IRecommendationService _recommendationService =
         Substitute.For<IRecommendationService>();
@@ -92,7 +90,6 @@ public abstract class QuestionsViewBuilderTestBase
             contentfulOptions ?? new ContentfulOptionsConfiguration { UsePreviewApi = false },
             _contentfulService,
             _currentUserProvider,
-            _establishmentService,
             _questionService,
             _recommendationService,
             _submissionService
