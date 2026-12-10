@@ -2,23 +2,6 @@
 
 BEGIN TRAN;
 
--- Add new column to estRecHist to store notes makde by developers
--- and the system.
-IF NOT EXISTS (
-	SELECT
-		*
-	FROM
-		INFORMATION_SCHEMA.COLUMNS
-	WHERE
-		TABLE_SCHEMA = 'dbo'
-		AND TABLE_NAME = 'establishmentRecommendationHistory'
-		AND COLUMN_NAME = 'systemNote'
-)
-BEGIN
-  ALTER TABLE dbo.establishmentRecommendationHistory
-  ADD systemNote VARCHAR(50) NULL;
-END
-
 -- Add a new schema to the database to hold temporary data
 -- which we can use as a 'scratchpad', for working.
 IF NOT EXISTS
@@ -34,6 +17,8 @@ BEGIN
     EXEC('CREATE SCHEMA temp');
 END
 ;
+
+GO
 
 -- Build new estRecHist data in the same way as we did for
 -- the November migration.
@@ -199,6 +184,17 @@ WHERE
 
 INSERT INTO
   temp.responseRecommendations
+  (
+    responseId,
+    userId,
+    submissionId,
+    questionId,
+    answerId,
+    dateLastUpdated,
+    answerRef,
+    recommendationRef,
+    recommendationStatus
+  )
 SELECT
   rr1.responseId,
   rr1.userId,
