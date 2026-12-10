@@ -6,7 +6,7 @@
 
   <Property Name="sonar.host.url">https://sonarcloud.io</Property>
   <Property Name="sonar.cs.vscoveragexml.reportsPaths">coverage.xml</Property>
-  <Property Name="sonar.coverage.exclusions">**/Program.cs,**/gulpfile.js,**/wwwroot/**,**/Dfe.PlanTech.Web.SeedTestData/**</Property>
+  <Property Name="sonar.coverage.exclusions">**/Program.cs,**/gulpfile.js,**/wwwroot/**,**/Dfe.PlanTech.Web.SeedTestData/**,**/*.sql,**/*.tsql</Property>
   <Property Name="sonar.scanner.scanAll">false</Property>
 
   <!-- Analyse .sql as T-SQL (SQL Server), not PL/SQL (Oracle), which is Sonar's default.
