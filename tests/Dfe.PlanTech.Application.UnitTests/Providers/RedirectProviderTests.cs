@@ -309,7 +309,9 @@ public class RedirectProviderTests
         // Regression test:
         // This should complete rather than looping forever or throwing.
         await sut.TryGetRedirect("a");
-        await sut.TryGetRedirect("b");
+        var value = await sut.TryGetRedirect("b");
+
+        Assert.Null(value);
     }
 
     [Fact]

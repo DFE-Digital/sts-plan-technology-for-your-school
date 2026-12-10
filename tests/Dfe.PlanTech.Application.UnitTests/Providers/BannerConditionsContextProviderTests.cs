@@ -1,21 +1,16 @@
 using Dfe.PlanTech.Application.Providers;
 using Dfe.PlanTech.Application.Providers.Interfaces;
 using Dfe.PlanTech.Application.Services.Interfaces;
-using Dfe.PlanTech.Core.Constants;
 using Dfe.PlanTech.Core.Contentful.Models;
 using Dfe.PlanTech.Core.DataTransferObjects.Sql;
 using Dfe.PlanTech.Core.Enums;
 using Dfe.PlanTech.Tests.Shared.Builders.Models;
-using Microsoft.Extensions.Logging;
 using NSubstitute;
 
-namespace Dfe.PlanTech.Application.UnitTests;
+namespace Dfe.PlanTech.Application.UnitTests.Providers;
 
 public class BannerConditionsContextProviderTests
 {
-    private readonly ILogger<BannerConditionsContextProvider> _logger = Substitute.For<
-        ILogger<BannerConditionsContextProvider>
-    >();
     private readonly ICurrentUserProvider _currentUser = Substitute.For<ICurrentUserProvider>();
     private readonly ISubmissionService _submissionService = Substitute.For<ISubmissionService>();
     private readonly IRecommendationService _recommendationService =
@@ -30,7 +25,6 @@ public class BannerConditionsContextProviderTests
             .Returns(Task.FromResult(true));
 
         return new(
-            _logger,
             _currentUser,
             _submissionService,
             _recommendationService,

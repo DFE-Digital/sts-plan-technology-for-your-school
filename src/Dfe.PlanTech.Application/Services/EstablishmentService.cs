@@ -5,18 +5,11 @@ using Dfe.PlanTech.Core.Models;
 
 namespace Dfe.PlanTech.Application.Services;
 
-public class EstablishmentService(
-    IEstablishmentWorkflow establishmentWorkflow,
-    IRecommendationWorkflow recommendationWorkflow,
-    IUserWorkflow userWorkflow
-) : IEstablishmentService
+public class EstablishmentService(IEstablishmentWorkflow establishmentWorkflow)
+    : IEstablishmentService
 {
     private readonly IEstablishmentWorkflow _establishmentWorkflow = establishmentWorkflow
         ?? throw new ArgumentNullException(nameof(establishmentWorkflow));
-    private readonly IRecommendationWorkflow _recommendationWorkflow = recommendationWorkflow
-        ?? throw new ArgumentNullException(nameof(recommendationWorkflow));
-    private readonly IUserWorkflow _userWorkflow = userWorkflow
-        ?? throw new ArgumentNullException(nameof(userWorkflow));
 
     public Task<SqlEstablishmentDto> GetOrCreateEstablishmentAsync(
         EstablishmentModel establishmentModel

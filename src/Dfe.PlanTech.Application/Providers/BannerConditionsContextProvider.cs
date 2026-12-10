@@ -2,20 +2,16 @@ using Dfe.PlanTech.Application.Providers.Interfaces;
 using Dfe.PlanTech.Application.Services.Interfaces;
 using Dfe.PlanTech.Core.Contentful.Models;
 using Dfe.PlanTech.Core.Enums;
-using Microsoft.Extensions.Logging;
 
 namespace Dfe.PlanTech.Application.Providers;
 
 public class BannerConditionsContextProvider(
-    ILogger<BannerConditionsContextProvider> logger,
     ICurrentUserProvider currentUser,
     ISubmissionService submissionService,
     IRecommendationService recommendationService,
     IUserContentViewService userContentViewService
 ) : IBannerConditionsContextProvider
 {
-    private readonly ILogger<BannerConditionsContextProvider> _logger = logger
-        ?? throw new ArgumentNullException(nameof(logger));
     private readonly ICurrentUserProvider _currentUser = currentUser
         ?? throw new ArgumentNullException(nameof(currentUser));
     private readonly ISubmissionService _submissionService = submissionService

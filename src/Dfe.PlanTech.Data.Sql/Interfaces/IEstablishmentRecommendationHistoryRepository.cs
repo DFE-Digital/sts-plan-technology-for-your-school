@@ -27,7 +27,7 @@ public interface IEstablishmentRecommendationHistoryRepository
         int userId,
         IEnumerable<RecommendationEntity> recommendations,
         IDictionary<string, int> recommendationRefsToResponseIds,
-        IDictionary<string, RecommendationStatus> answerStatuses
+        IDictionary<string, RecommendationStatus> recommendationStatuses
     );
 
     Task UpdateRecommendationStatusAsync(

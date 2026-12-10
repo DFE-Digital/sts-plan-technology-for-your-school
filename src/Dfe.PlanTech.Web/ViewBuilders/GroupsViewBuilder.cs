@@ -100,7 +100,7 @@ public class GroupsViewBuilder(
         var viewModel = new GroupsSelectorViewModel
         {
             GroupName = groupName,
-            GroupEstablishments = groupSchools,
+            GroupEstablishments = groupSchools ?? [],
             BeforeTitleContent = selectASchoolPageContent.BeforeTitleContent ?? [],
             Title = new ComponentTitleEntry(groupName),
             Content = content,

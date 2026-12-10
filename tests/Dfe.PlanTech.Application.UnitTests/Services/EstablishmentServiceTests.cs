@@ -13,21 +13,15 @@ public class EstablishmentServiceTests
 {
     private readonly IEstablishmentWorkflow _establishmentWorkflow =
         Substitute.For<IEstablishmentWorkflow>();
-    private readonly IRecommendationWorkflow _recommendationWorkflow =
-        Substitute.For<IRecommendationWorkflow>();
-    private readonly IUserWorkflow _userWorkflow = Substitute.For<IUserWorkflow>();
 
-    private EstablishmentService CreateSystemUnderTest() =>
-        new(_establishmentWorkflow, _recommendationWorkflow, _userWorkflow);
+    private EstablishmentService CreateSystemUnderTest() => new(_establishmentWorkflow);
 
     [Fact]
     public void Constructor_WhenAnyDependencyIsNull_ThrowsArgumentNullException()
     {
         // Act & Assert
         ConstructorGuardAssert.AllNonNullableParametersAreGuarded<EstablishmentService>(
-            _establishmentWorkflow,
-            _recommendationWorkflow,
-            _userWorkflow
+            _establishmentWorkflow
         );
     }
 

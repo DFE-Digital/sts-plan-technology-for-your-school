@@ -184,7 +184,10 @@ public class UserActionTrackingServiceTests
             _httpContext.Items[UserActionIdConstants.HttpContextItemKey]
         );
         Assert.NotEqual(Guid.Empty, userActionId);
-        Assert.Equal(true, _httpContext.Items[UserActionIdConstants.RecordedHttpContextItemKey]);
+
+        var isActionRecorded =
+            _httpContext.Items[UserActionIdConstants.RecordedHttpContextItemKey] as bool?;
+        Assert.True(isActionRecorded);
     }
 
     [Fact]

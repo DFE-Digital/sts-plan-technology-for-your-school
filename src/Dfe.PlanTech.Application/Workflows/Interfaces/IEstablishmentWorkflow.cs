@@ -5,10 +5,7 @@ namespace Dfe.PlanTech.Application.Workflows.Interfaces;
 
 public interface IEstablishmentWorkflow
 {
-    Task<SqlEstablishmentDto> GetOrCreateSchoolAsync(
-        string establishmentUrn,
-        string establishmentName
-    );
+    Task<SqlEstablishmentDto> GetOrCreateSchoolAsync(string schoolUrn, string schoolName);
     Task<SqlEstablishmentDto> GetOrCreateEstablishmentAsync(EstablishmentModel establishmentModel);
     Task<List<SqlEstablishmentDto>> GetOrCreateEstablishmentsAsync(
         IEnumerable<EstablishmentModel> establishmentModels

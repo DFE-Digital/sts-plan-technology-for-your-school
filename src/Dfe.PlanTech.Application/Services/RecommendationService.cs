@@ -79,17 +79,17 @@ public class RecommendationService(IRecommendationWorkflow recommendationWorkflo
 
         foreach (var establishmentId in establishmentIds)
         {
-            recommendationCounts.Add(establishmentId, 0);
-
             var recommendations =
                 await _recommendationWorkflow.GetLatestRecommendationStatusesByEstablishmentIdAsync(
                     establishmentId
                 );
 
-            recommendationCounts[establishmentId] = recommendations.Values.Count(r =>
+            var recommendationCount = recommendations.Values.Count(r =>
                 r.NewStatus == RecommendationStatus.Complete
                 || r.NewStatus == RecommendationStatus.InProgress
             );
+
+            recommendationCounts.Add(establishmentId, recommendationCount);
         }
 
         return recommendationCounts;
