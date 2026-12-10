@@ -21,7 +21,7 @@
     An issue is suppressed only if it matches both.
     To add an exclusion, add a new ID to this list and define its two properties.
   -->
-  <Property Name="sonar.issue.ignore.multicriteria">csFindOverFirstOrDefault,sqlDuplicateLiterals</Property>
+  <Property Name="sonar.issue.ignore.multicriteria">sqlDuplicateLiterals</Property>
 
   <!-- S1192: "Define a constant instead of duplicating this literal".
        Ignored in SQL because our scripts hold lookup data (e.g. Contentful IDs and
