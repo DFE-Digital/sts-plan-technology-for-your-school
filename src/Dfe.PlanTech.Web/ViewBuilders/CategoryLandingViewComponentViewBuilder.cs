@@ -23,17 +23,17 @@ public class CategoryLandingViewComponentViewBuilder(
     : BaseViewBuilder(logger, contentfulService, currentUser),
         ICategoryLandingViewComponentViewBuilder
 {
-    private readonly ISubmissionService _submissionService =
-        submissionService ?? throw new ArgumentNullException(nameof(submissionService));
-    private readonly IUserService _userService =
-        userService ?? throw new ArgumentNullException(nameof(userService));
+    private readonly ISubmissionService _submissionService = submissionService
+        ?? throw new ArgumentNullException(nameof(submissionService));
+    private readonly IUserService _userService = userService
+        ?? throw new ArgumentNullException(nameof(userService));
     private readonly IUserActionTrackingService _userActionTrackingService =
         userActionTrackingService
         ?? throw new ArgumentNullException(nameof(userActionTrackingService));
-    private readonly IEstablishmentService _establishmentService =
-        establishmentService ?? throw new ArgumentNullException(nameof(establishmentService));
-    private readonly IGroupService _groupService =
-        groupService ?? throw new ArgumentNullException(nameof(groupService));
+    private readonly IEstablishmentService _establishmentService = establishmentService
+        ?? throw new ArgumentNullException(nameof(establishmentService));
+    private readonly IGroupService _groupService = groupService
+        ?? throw new ArgumentNullException(nameof(groupService));
 
     private const string CategoryLandingSectionAssessmentLink =
         "Components/CategoryLanding/SectionAssessmentLink";
@@ -57,11 +57,7 @@ public class CategoryLandingViewComponentViewBuilder(
 
         return context switch
         {
-            CategoryLandingContext.MAT => await BuildMatViewModelAsync(
-                category,
-                slug,
-                sectionName
-            ),
+            CategoryLandingContext.MAT => await BuildMatViewModelAsync(category, slug, sectionName),
             CategoryLandingContext.School => await BuildSchoolViewModelAsync(
                 category,
                 slug,
@@ -155,7 +151,7 @@ public class CategoryLandingViewComponentViewBuilder(
                 );
             }
 
-            var sectionStatus = sectionStatuses.FirstOrDefault(sectionStatus =>
+            var sectionStatus = sectionStatuses.Find(sectionStatus =>
                 sectionStatus.SectionId.Equals(section.Id)
             );
 
@@ -171,7 +167,7 @@ public class CategoryLandingViewComponentViewBuilder(
                     CompletedUserActionId: { } completedUserActionId
                 } => completedUserActionId,
 
-                _ => (Guid?)null
+                _ => (Guid?)null,
             };
 
             string? establishmentName = null;
@@ -181,8 +177,8 @@ public class CategoryLandingViewComponentViewBuilder(
                 var userAction = await _userActionTrackingService.GetAsync(id);
 
                 if (
-                    (userAction?.MatEstablishmentId ?? userAction?.EstablishmentId)
-                    is { } userActionEstablishmentId
+                    (userAction?.MatEstablishmentId ?? userAction?.EstablishmentId) is
+                    { } userActionEstablishmentId
                 )
                 {
                     var userActionEstablishment =
@@ -222,8 +218,9 @@ public class CategoryLandingViewComponentViewBuilder(
         {
             var groupEstablishmentId = GetUserOrganisationIdOrThrowException();
 
-            var groupContext =
-                await _groupService.GetGroupEstablishmentContextAsync(groupEstablishmentId);
+            var groupContext = await _groupService.GetGroupEstablishmentContextAsync(
+                groupEstablishmentId
+            );
 
             var establishmentIds = groupContext.EstablishmentIds;
             var completedSubmissions = groupContext.CompletedSubmissions;
@@ -231,13 +228,10 @@ public class CategoryLandingViewComponentViewBuilder(
             var completedCountBySectionId = completedSubmissions
                 .Where(s => establishmentIds.Contains(s.EstablishmentId))
                 .GroupBy(s => s.SectionId)
-                .ToDictionary(
-                    g => g.Key,
-                    g => g.Select(s => s.EstablishmentId).Distinct().Count()
-                );
+                .ToDictionary(g => g.Key, g => g.Select(s => s.EstablishmentId).Distinct().Count());
 
-            var categoryLandingSections = category.Sections
-                .Select(section =>
+            var categoryLandingSections = category
+                .Sections.Select(section =>
                 {
                     var completedCount = completedCountBySectionId.GetValueOrDefault(section.Id);
 
@@ -269,7 +263,9 @@ public class CategoryLandingViewComponentViewBuilder(
                 Sections = category.Sections,
                 SectionName = sectionName,
                 CategoryLandingSections = categoryLandingSections,
-                CompletedSectionsCount = categoryLandingSections.Count(x => x.HasSubmittedAssessments),
+                CompletedSectionsCount = categoryLandingSections.Count(x =>
+                    x.HasSubmittedAssessments
+                ),
                 StatusLinkPartialName = CategoryLandingSectionAssessmentLink,
                 Context = CategoryLandingContext.MAT,
             };
@@ -321,12 +317,11 @@ public class CategoryLandingViewComponentViewBuilder(
                 );
             }
 
-            var latestResponses =
-                await _submissionService.GetLatestSubmissionResponsesModel(
-                    establishmentId,
-                    section,
-                    status: SubmissionStatus.CompleteReviewed
-                )
+            var latestResponses = await _submissionService.GetLatestSubmissionResponsesModel(
+                establishmentId,
+                section,
+                status: SubmissionStatus.CompleteReviewed
+            )
                 ?? throw new DatabaseException(
                     $"Could not find user's answers for section {section.Name}"
                 );
@@ -369,12 +364,13 @@ public class CategoryLandingViewComponentViewBuilder(
             };
         }
     }
+
     private static CategoryLandingSectionRecommendationsViewModel BuildMatSectionRecommendations(
-    QuestionnaireSectionEntry section
-)
+        QuestionnaireSectionEntry section
+    )
     {
-        var chunks = section.CoreRecommendations
-            .Select(recommendation => new RecommendationChunkViewModel
+        var chunks = section
+            .CoreRecommendations.Select(recommendation => new RecommendationChunkViewModel
             {
                 Header = recommendation.HeaderText,
                 Slug = recommendation.Slug,

@@ -103,13 +103,7 @@ jobs:
           /k:"DFE-Digital_plan-technology-for-your-school" \
           /o:"dfe-digital" \
           /d:sonar.token="${{ secrets.SONAR_TOKEN }}" \
-          /d:sonar.host.url="https://sonarcloud.io" \
-          /d:sonar.cs.vscoveragexml.reportsPaths=coverage.xml \
-          /d:sonar.coverage.exclusions=**/Program.cs,**/gulpfile.js,**/wwwroot/**,**/Dfe.PlanTech.Web.SeedTestData/** \
-          /d:sonar.issue.ignore.multicriteria=e1 \
-          /d:sonar.issue.ignore.multicriteria.e1.ruleKey=csharpsquid:S6602 \
-          /d:sonar.issue.ignore.multicriteria.e1.resourceKey=src/**/*.cs \
-          /d:sonar.scanner.scanAll=false
+          /s:"${{ github.workspace }}/SonarQube.Analysis.xml"
 
       - name: Build web app
         uses: ./.github/actions/build-dotnet-app

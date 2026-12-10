@@ -19,7 +19,8 @@ public class ComponentViewsFactory(ILogger<ComponentViewsFactory> logger)
     public bool TryGetViewForType(object model, out string? viewPath)
     {
         var componentTypeName = model.GetType().Name[0..^5].Replace("Component", "");
-        var matchingViewType = _viewTypes.FirstOrDefault(
+        var matchingViewType = Array.Find(
+            _viewTypes,
             FileNameMatchesComponentTypeName(componentTypeName)
         );
 
@@ -54,7 +55,7 @@ public class ComponentViewsFactory(ILogger<ComponentViewsFactory> logger)
     /// </summary>
     /// <param name="componentTypeName"></param>
     /// <returns></returns>
-    private static Func<Type, bool> FileNameMatchesComponentTypeName(string componentTypeName) =>
+    private static Predicate<Type> FileNameMatchesComponentTypeName(string componentTypeName) =>
         type => type.Name.EndsWith($"_{componentTypeName}");
 
     /// <summary>

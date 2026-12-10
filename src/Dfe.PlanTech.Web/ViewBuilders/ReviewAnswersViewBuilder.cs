@@ -247,9 +247,7 @@ public class ReviewAnswersViewBuilder(
         var orderedCoreResponses = section
             .Questions.Where(q => q.Sys is not null)
             .Select(q =>
-                submissionModel.Submission?.Responses?.FirstOrDefault(r =>
-                    r.QuestionSysId == q.Sys!.Id
-                )
+                submissionModel.Submission?.Responses?.Find(r => r.QuestionSysId == q.Sys!.Id)
             )
             .ToList();
 
