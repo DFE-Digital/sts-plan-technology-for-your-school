@@ -184,6 +184,17 @@ WHERE
 
 INSERT INTO
   temp.responseRecommendations
+  (
+    responseId,
+    userId,
+    submissionId,
+    questionId,
+    answerId,
+    dateLastUpdated,
+    answerRef,
+    recommendationRef,
+    recommendationStatus
+  )
 SELECT
   rr1.responseId,
   rr1.userId,
