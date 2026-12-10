@@ -3,10 +3,13 @@
 @model RecommendationsViewModel
 
 @{
+
     if (Model.CategoryName != null)
     {
         ViewData[StatePassingMechanismConstants.Title] = $"{Model.CategoryName} - print view";
     }
+
+    var focusedSchool = (await CurrentUser.GetFocusedSchoolAsync());
 }
 
 @if (Model.IsMat)
@@ -43,7 +46,7 @@
 }
 else
 {
-    var schoolName = await CurrentUser.GetActiveEstablishmentNameAsync();
+    var schoolName = focusedSchool.Name;
 
     <h1 class="govuk-heading-xl govuk-!-margin-bottom-8">
         @Model.CategoryName
@@ -80,7 +83,7 @@ else
                 @chunk.HeaderText
             </h3>
 
-            <div class="dfe-table-scroll" tabindex="0">
+            <div class="dfe-table-scroll">
                 <table class="govuk-table">
                     <thead class="govuk-table__head">
                         <tr class="govuk-table__row">

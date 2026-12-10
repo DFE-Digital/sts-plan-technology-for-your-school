@@ -8,8 +8,8 @@ namespace Dfe.PlanTech.Data.Sql.Repositories;
 public class EstablishmentRecommendationHistoryRepository(PlanTechDbContext dbContext)
     : IEstablishmentRecommendationHistoryRepository
 {
-    protected readonly PlanTechDbContext _db =
-        dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+    protected readonly PlanTechDbContext _db = dbContext
+        ?? throw new ArgumentNullException(nameof(dbContext));
 
     public async Task<
         IEnumerable<EstablishmentRecommendationHistoryEntity>
@@ -23,26 +23,28 @@ public class EstablishmentRecommendationHistoryRepository(PlanTechDbContext dbCo
 
     public async Task<
         IEnumerable<EstablishmentRecommendationHistoryEntity>
-    > GetRecommendationHistoryByEstablishmentIdAndRecommendationIdAsync(
+    > GetRecommendationHistoryByEstablishmentIdAndRecommendationRefAsync(
         int establishmentId,
-        int recommendationId
+        string recommendationRef
     )
     {
         return await _db
             .EstablishmentRecommendationHistories.Where(erh =>
-                erh.EstablishmentId == establishmentId && erh.RecommendationId == recommendationId
+                erh.EstablishmentId == establishmentId
+                && erh.Recommendation.ContentfulRef == recommendationRef
             )
             .ToListAsync();
     }
 
     public async Task<EstablishmentRecommendationHistoryEntity?> GetLatestRecommendationHistoryAsync(
         int establishmentId,
-        int recommendationId
+        string recommendationRef
     )
     {
         return await _db
             .EstablishmentRecommendationHistories.Where(erh =>
-                erh.EstablishmentId == establishmentId && erh.RecommendationId == recommendationId
+                erh.EstablishmentId == establishmentId
+                && erh.Recommendation.ContentfulRef == recommendationRef
             )
             .OrderByDescending(erh => erh.DateCreated)
             .FirstOrDefaultAsync();
@@ -121,9 +123,9 @@ public class EstablishmentRecommendationHistoryRepository(PlanTechDbContext dbCo
 
     public async Task<
         List<(EstablishmentEntity Establishment, EstablishmentRecommendationHistoryEntity? History)>
-    > GetLatestGroupRecommendationHistoryByRecommendationIdAsync(
+    > GetLatestGroupRecommendationHistoryByRecommendationRefAsync(
         int establishmentId,
-        int recommendationId
+        string recommendationRef
     )
     {
         var results = await (
@@ -146,7 +148,7 @@ public class EstablishmentRecommendationHistoryRepository(PlanTechDbContext dbCo
                 History = _db
                     .EstablishmentRecommendationHistories.Where(history =>
                         history.EstablishmentId == establishment.Id
-                        && history.RecommendationId == recommendationId
+                        && history.Recommendation.ContentfulRef == recommendationRef
                     )
                     .OrderByDescending(history => history.DateCreated)
                     .ThenByDescending(history => history.Id)
@@ -161,14 +163,17 @@ public class EstablishmentRecommendationHistoryRepository(PlanTechDbContext dbCo
 
     public async Task<
         List<EstablishmentRecommendationHistoryEntity>
-    > GetLatestRecommendationHistoriesAsync(IEnumerable<int> establishmentIds, int recommendationId)
+    > GetLatestRecommendationHistoriesAsync(
+        IEnumerable<int> establishmentIds,
+        string recommendationRef
+    )
     {
         var ids = establishmentIds.ToArray();
 
         return await _db
             .EstablishmentRecommendationHistories.Where(history =>
                 ids.Contains(history.EstablishmentId)
-                && history.RecommendationId == recommendationId
+                && history.Recommendation.ContentfulRef == recommendationRef
             )
             .GroupBy(history => history.EstablishmentId)
             .Select(group =>

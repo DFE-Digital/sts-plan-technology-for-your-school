@@ -5,14 +5,18 @@ namespace Dfe.PlanTech.Application.Workflows.Interfaces;
 
 public interface IEstablishmentWorkflow
 {
+    Task<SqlEstablishmentDto> GetOrCreateSchoolAsync(string schoolUrn, string schoolName);
+    Task<SqlEstablishmentDto> GetOrCreateEstablishmentAsync(EstablishmentModel establishmentModel);
+    Task<List<SqlEstablishmentDto>> GetOrCreateEstablishmentsAsync(
+        IEnumerable<EstablishmentModel> establishmentModels
+    );
+    Task<SqlEstablishmentDto?> GetEstablishmentByIdAsync(int id);
+    Task<IEnumerable<SqlEstablishmentDto>> GetEstablishmentsByIdsAsync(
+        IEnumerable<int> establishmentIds
+    );
     Task<SqlEstablishmentDto?> GetEstablishmentByReferenceAsync(string establishmentReference);
     Task<IEnumerable<SqlEstablishmentDto>> GetEstablishmentsByReferencesAsync(
         IEnumerable<string> establishmentReferences
     );
-    Task<SqlEstablishmentDto> GetOrCreateEstablishmentAsync(EstablishmentModel establishmentModel);
-    Task<SqlEstablishmentDto> GetOrCreateEstablishmentAsync(
-        string establishmentUrn,
-        string establishmentName
-    );
-    Task<int> RecordGroupSelection(UserGroupSelectionModel userGroupSelectionModel);
+    Task<int> RecordGroupSelectionAsync(UserGroupSelectionModel userGroupSelectionModel);
 }

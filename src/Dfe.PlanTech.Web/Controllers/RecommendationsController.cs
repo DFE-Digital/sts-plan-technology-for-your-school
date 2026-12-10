@@ -1,3 +1,4 @@
+using Dfe.PlanTech.Application.Providers.Interfaces;
 using Dfe.PlanTech.Core.Enums;
 using Dfe.PlanTech.Web.Attributes;
 using Dfe.PlanTech.Web.ViewBuilders.Interfaces;
@@ -12,9 +13,13 @@ namespace Dfe.PlanTech.Web.Controllers;
 [Route("/")]
 public class RecommendationsController(
     ILogger<RecommendationsController> logger,
+    ICurrentUserProvider currentUser,
     IRecommendationsViewBuilder recommendationsViewBuilder
 ) : BaseController<RecommendationsController>(logger)
 {
+    private readonly ICurrentUserProvider _currentUser = currentUser
+        ?? throw new ArgumentNullException(nameof(currentUser));
+
     private readonly IRecommendationsViewBuilder _recommendationsViewBuilder =
         recommendationsViewBuilder
         ?? throw new ArgumentNullException(nameof(recommendationsViewBuilder));
@@ -37,8 +42,7 @@ public class RecommendationsController(
             this,
             categorySlug,
             sectionSlug,
-            chunkSlug,
-            false
+            chunkSlug
         );
     }
 
@@ -150,10 +154,11 @@ public class RecommendationsController(
                 this,
                 categorySlug,
                 sectionSlug,
-                chunkSlug,
-                false
+                chunkSlug
             );
         }
+
+        await _currentUser.SetSelectedSchoolsAsync(inputModel);
 
         return await _recommendationsViewBuilder.UpdateRecommendationStatusAsync(
             this,
@@ -164,7 +169,10 @@ public class RecommendationsController(
         );
     }
 
-    [HttpGet($"trust/{{categorySlug}}/{{sectionSlug}}/recommendations/{{chunkSlug}}", Name = "GetMatSingleRecommendation")]
+    [HttpGet(
+        $"trust/{{categorySlug}}/{{sectionSlug}}/recommendations/{{chunkSlug}}",
+        Name = "GetMatSingleRecommendation"
+    )]
     public async Task<IActionResult> GetMatSingleRecommendation(
         string categorySlug,
         string sectionSlug,
@@ -180,20 +188,19 @@ public class RecommendationsController(
             categorySlug,
             sectionSlug,
             chunkSlug,
-            false,
             CategoryLandingContext.MAT
         );
     }
 
     [HttpGet(
-    "trust/{categorySlug}/{sectionSlug}/recommendations/{chunkSlug}/print",
-    Name = "PrintMatSingleRecommendation"
-)]
+        "trust/{categorySlug}/{sectionSlug}/recommendations/{chunkSlug}/print",
+        Name = "PrintMatSingleRecommendation"
+    )]
     public async Task<IActionResult> PrintMatSingleRecommendation(
-    string categorySlug,
-    string sectionSlug,
-    string chunkSlug
-)
+        string categorySlug,
+        string sectionSlug,
+        string chunkSlug
+    )
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(categorySlug);
         ArgumentNullException.ThrowIfNullOrWhiteSpace(sectionSlug);

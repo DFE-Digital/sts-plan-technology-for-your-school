@@ -32,7 +32,7 @@ public class RecommendationWorkflow(
         var latestHistoryForRecommendation =
             await establishmentRecommendationHistoryRepository.GetLatestRecommendationHistoryAsync(
                 establishmentId,
-                recommendation.Id
+                recommendation.ContentfulRef
             );
 
         return latestHistoryForRecommendation?.AsDto();
@@ -53,9 +53,9 @@ public class RecommendationWorkflow(
         }
 
         var latestHistoryForRecommendation =
-            await establishmentRecommendationHistoryRepository.GetRecommendationHistoryByEstablishmentIdAndRecommendationIdAsync(
+            await establishmentRecommendationHistoryRepository.GetRecommendationHistoryByEstablishmentIdAndRecommendationRefAsync(
                 establishmentId,
-                recommendation.Id
+                recommendation.ContentfulRef
             );
 
         return latestHistoryForRecommendation.Select(lhfr => lhfr.AsDto());
@@ -92,7 +92,6 @@ public class RecommendationWorkflow(
             await recommendationRepository.GetRecommendationsByContentfulReferencesAsync([
                 recommendationContentfulReference,
             ]);
-
         var recommendation = recommendations.OrderByDescending(r => r.DateCreated).FirstOrDefault()
             ?? throw new InvalidOperationException(
                 $"Recommendation with ContentfulRef '{recommendationContentfulReference}' not found"
@@ -148,7 +147,7 @@ public class RecommendationWorkflow(
         var latestHistories =
             await establishmentRecommendationHistoryRepository.GetLatestRecommendationHistoriesAsync(
                 distinctEstablishmentIds,
-                recommendation.Id
+                recommendation.ContentfulRef
             );
 
         var latestHistoryByEstablishmentId = latestHistories.ToDictionary(

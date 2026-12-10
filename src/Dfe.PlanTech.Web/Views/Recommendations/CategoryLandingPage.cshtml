@@ -13,6 +13,7 @@
         }
     };
 
+    var focusedEstablishment = await CurrentUser.GetFocusedSchoolAsync();
     if (Model.Context == CategoryLandingContext.MAT)
     {
         breadcrumbs.Add(new BreadcrumbItemViewModel
@@ -21,12 +22,11 @@
             Href = UrlConstants.GroupStandards
         });
     }
-    else if (CurrentUser.IsMat &&
-             !string.IsNullOrWhiteSpace(CurrentUser.GroupSelectedSchoolName))
+    else if (CurrentUser.IsMat && focusedEstablishment is not null)
     {
         breadcrumbs.Add(new BreadcrumbItemViewModel
         {
-            Text = CurrentUser.GroupSelectedSchoolName,
+            Text = focusedEstablishment.Name,
             Href = UrlConstants.HomePage
         });
     }
@@ -40,10 +40,9 @@
 }
 
 @section OrganisationContext {
-    @if (Model.Context == CategoryLandingContext.MAT &&
-             !string.IsNullOrWhiteSpace(CurrentUser.UserOrganisationName))
+    @if (Model.Context == CategoryLandingContext.MAT && CurrentUser.DsiOrganisation?.Name is not null)
     {
-        <partial name="_OrganisationContext" model="CurrentUser.UserOrganisationName" />
+        <partial name="_OrganisationContext" model="CurrentUser.DsiOrganisation.Name" />
     }
 }
 

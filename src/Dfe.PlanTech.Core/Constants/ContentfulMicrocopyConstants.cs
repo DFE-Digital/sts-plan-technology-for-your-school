@@ -84,9 +84,9 @@ public static class ContentfulMicrocopyConstants
     public const string SummaryRecBody = "summaryRecBody";
     public const string SummarySubmitAnotherHeading = "summarySubmitAnotherHeading";
 
-    public const string msmTopicStartHeading = "msmTopicStartHeading";
-    public const string msmTopicStartText1 = "msmTopicStartText1";
-    public const string msmTopicStartText2 = "msmTopicStartText2";
+    public const string MsmTopicStartHeading = "msmTopicStartHeading";
+    public const string MsmTopicStartText1 = "msmTopicStartText1";
+    public const string MsmTopicStartText2 = "msmTopicStartText2";
 
     public const string GroupsSelectSchoolsToAssessHeader = "msmSelectHeader";
     public const string GroupsSelectSchoolsToAssessBackLink = "msmSelectBack";
@@ -334,9 +334,9 @@ public static class ContentfulMicrocopyConstants
         { GroupsSelectBody, GroupsSelectBodyFallback },
         { GroupsSelectRecommendationCount, EmptyFallback },
         { GroupsSelectContactUs, EmptyFallback },
-        { msmTopicStartHeading, MsmTopicStartHeadingFallback },
-        { msmTopicStartText1, MsmTopicStartText1Fallback },
-        { msmTopicStartText2, MsmTopicStartText2Fallback },
+        { MsmTopicStartHeading, MsmTopicStartHeadingFallback },
+        { MsmTopicStartText1, MsmTopicStartText1Fallback },
+        { MsmTopicStartText2, MsmTopicStartText2Fallback },
         { GroupsSelectSchoolsToAssessBackLink, GroupsSelectSchoolsToAssessBackLinkFallback },
         { GroupsSelectSchoolsToAssessHeader, GroupsSelectSchoolsToAssessHeaderFallback },
         { GroupsSelectSchoolsToAssessHint, EmptyFallback },

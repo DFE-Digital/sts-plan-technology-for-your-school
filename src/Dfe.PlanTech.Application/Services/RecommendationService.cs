@@ -8,12 +8,15 @@ namespace Dfe.PlanTech.Application.Services;
 public class RecommendationService(IRecommendationWorkflow recommendationWorkflow)
     : IRecommendationService
 {
+    private readonly IRecommendationWorkflow _recommendationWorkflow = recommendationWorkflow
+        ?? throw new ArgumentNullException(nameof(recommendationWorkflow));
+
     public Task<SqlEstablishmentRecommendationHistoryDto?> GetLatestRecommendationHistoryAsync(
         int establishmentId,
         string recommendationContentfulReference
     )
     {
-        return recommendationWorkflow.GetLatestRecommendationStatusAsync(
+        return _recommendationWorkflow.GetLatestRecommendationStatusAsync(
             recommendationContentfulReference,
             establishmentId
         );
@@ -23,7 +26,7 @@ public class RecommendationService(IRecommendationWorkflow recommendationWorkflo
         IEnumerable<SqlEstablishmentRecommendationHistoryDto>
     > GetRecommendationHistoryAsync(string recommendationContentfulReference, int establishmentId)
     {
-        return recommendationWorkflow.GetRecommendationHistoryAsync(
+        return _recommendationWorkflow.GetRecommendationHistoryAsync(
             recommendationContentfulReference,
             establishmentId
         );
@@ -33,7 +36,7 @@ public class RecommendationService(IRecommendationWorkflow recommendationWorkflo
         Dictionary<string, SqlEstablishmentRecommendationHistoryDto>
     > GetLatestRecommendationStatusesAsync(int establishmentId)
     {
-        return recommendationWorkflow.GetLatestRecommendationStatusesByEstablishmentIdAsync(
+        return _recommendationWorkflow.GetLatestRecommendationStatusesByEstablishmentIdAsync(
             establishmentId
         );
     }
@@ -47,7 +50,7 @@ public class RecommendationService(IRecommendationWorkflow recommendationWorkflo
         int? matEstablishmentId = null
     )
     {
-        return recommendationWorkflow.UpdateRecommendationStatusAsync(
+        return _recommendationWorkflow.UpdateRecommendationStatusAsync(
             recommendationContentfulReference,
             establishmentId,
             userId,
@@ -62,10 +65,34 @@ public class RecommendationService(IRecommendationWorkflow recommendationWorkflo
         string recommendationContentfulReference
     )
     {
-        return recommendationWorkflow.GetFirstActivityForEstablishmentRecommendationAsync(
+        return _recommendationWorkflow.GetFirstActivityForEstablishmentRecommendationAsync(
             establishmentId,
             recommendationContentfulReference
         );
+    }
+
+    public async Task<Dictionary<int, int>> GetInProgressOrCompletedRecommendationCounts(
+        IEnumerable<int> establishmentIds
+    )
+    {
+        var recommendationCounts = new Dictionary<int, int>();
+
+        foreach (var establishmentId in establishmentIds)
+        {
+            var recommendations =
+                await _recommendationWorkflow.GetLatestRecommendationStatusesByEstablishmentIdAsync(
+                    establishmentId
+                );
+
+            var recommendationCount = recommendations.Values.Count(r =>
+                r.NewStatus == RecommendationStatus.Complete
+                || r.NewStatus == RecommendationStatus.InProgress
+            );
+
+            recommendationCounts.Add(establishmentId, recommendationCount);
+        }
+
+        return recommendationCounts;
     }
 
     public async Task<
@@ -74,7 +101,7 @@ public class RecommendationService(IRecommendationWorkflow recommendationWorkflo
         IEnumerable<string> recommendationContentfulReferences
     )
     {
-        return await recommendationWorkflow.GetRecommendationsByContentfulReferencesAsync(
+        return await _recommendationWorkflow.GetRecommendationsByContentfulReferencesAsync(
             recommendationContentfulReferences
         );
     }
@@ -89,7 +116,7 @@ public class RecommendationService(IRecommendationWorkflow recommendationWorkflo
         int? responseId = null
     )
     {
-        return recommendationWorkflow.UpdateEstablishmentsRecommendationStatusAsync(
+        return _recommendationWorkflow.UpdateEstablishmentsRecommendationStatusAsync(
             recommendationContentfulReference,
             establishmentIds,
             userId,

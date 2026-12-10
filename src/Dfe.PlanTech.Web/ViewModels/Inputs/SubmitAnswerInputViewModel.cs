@@ -6,7 +6,7 @@ using Dfe.PlanTech.Core.Models;
 namespace Dfe.PlanTech.Web.ViewModels.Inputs;
 
 [ExcludeFromCodeCoverage]
-public class SubmitAnswerInputViewModel
+public class SubmitAnswerInputViewModel : FocusedAndSelectedSchoolsModel
 {
     [Required]
     public string SectionId { get; init; } = null!;

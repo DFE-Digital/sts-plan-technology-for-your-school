@@ -6,6 +6,7 @@ using Dfe.PlanTech.Core.Contentful.Models;
 using Dfe.PlanTech.Core.Enums;
 using Dfe.PlanTech.Core.Exceptions;
 using Dfe.PlanTech.Core.Helpers;
+using Dfe.PlanTech.Core.Models;
 using Dfe.PlanTech.Web.Controllers;
 using Dfe.PlanTech.Web.Helpers;
 using Dfe.PlanTech.Web.ViewBuilders.Interfaces;
@@ -18,32 +19,28 @@ namespace Dfe.PlanTech.Web.ViewBuilders;
 
 public class QuestionsViewBuilder(
     ILogger<QuestionsViewBuilder> logger,
-    IContentfulService contentfulService,
-    ICurrentUserProvider currentUser,
     IOptions<ContactOptionsConfiguration> contactOptions,
     IOptions<ErrorMessagesConfiguration> errorMessages,
     ContentfulOptionsConfiguration contentfulOptions,
+    IContentfulService contentfulService,
+    ICurrentUserProvider currentUser,
     IQuestionService questionService,
-    ISubmissionService submissionService,
-    IEstablishmentService establishmentService,
-    IGroupService groupService,
-    IMatEstablishmentProvider matEstablishmentProvider
+    IRecommendationService recommendationService,
+    ISubmissionService submissionService
 ) : BaseViewBuilder(logger, contentfulService, currentUser), IQuestionsViewBuilder
 {
-    private readonly IQuestionService _questionService = questionService
-        ?? throw new ArgumentNullException(nameof(questionService));
-    private readonly ISubmissionService _submissionService = submissionService
-        ?? throw new ArgumentNullException(nameof(submissionService));
-    private readonly IEstablishmentService establishmentService = establishmentService
-        ?? throw new ArgumentNullException(nameof(establishmentService));
     private readonly ContactOptionsConfiguration _contactOptions = contactOptions?.Value
         ?? throw new ArgumentNullException(nameof(contactOptions));
     private readonly ErrorMessagesConfiguration _errorMessages = errorMessages?.Value
         ?? throw new ArgumentNullException(nameof(errorMessages));
     private readonly ContentfulOptionsConfiguration _contentfulOptions = contentfulOptions
         ?? throw new ArgumentNullException(nameof(contentfulOptions));
-    private readonly IMatEstablishmentProvider _matEstablishmentProvider = matEstablishmentProvider
-        ?? throw new ArgumentNullException(nameof(matEstablishmentProvider));
+    private readonly IQuestionService _questionService = questionService
+        ?? throw new ArgumentNullException(nameof(questionService));
+    private readonly IRecommendationService _recommendationService = recommendationService
+        ?? throw new ArgumentNullException(nameof(recommendationService));
+    private readonly ISubmissionService _submissionService = submissionService
+        ?? throw new ArgumentNullException(nameof(submissionService));
 
     private const string QuestionView = "Question";
     private const string InterstitialPagePath = "~/Views/Pages/Page.cshtml";
@@ -57,7 +54,8 @@ public class QuestionsViewBuilder(
         string questionSlug
     )
     {
-        var establishmentId = await GetRoutingEstablishmentId();
+        var selectedEstablishments = await GetFocusedOrSelectedSchoolsAsync();
+        var establishmentId = selectedEstablishments.First().EstablishmentId;
 
         var section = await ContentfulService.GetSectionBySlugAsync(sectionSlug)
             ?? throw new ContentfulDataUnavailableException(
@@ -75,7 +73,7 @@ public class QuestionsViewBuilder(
 
         if (isSlugForNextQuestion)
         {
-            var nextQuestionViewModel = await GenerateViewModel(
+            var nextQuestionViewModel = GenerateViewModel(
                 controller,
                 submissionRoutingData.NextQuestion!,
                 submissionRoutingData.QuestionnaireSection,
@@ -109,7 +107,7 @@ public class QuestionsViewBuilder(
                 question.Id
             );
 
-            var viewModel = await GenerateViewModel(
+            var viewModel = GenerateViewModel(
                 controller,
                 question,
                 submissionRoutingData.QuestionnaireSection,
@@ -148,8 +146,8 @@ public class QuestionsViewBuilder(
                 $"Could not find interstitial page for section {sectionSlug}"
             );
 
-        var isMatWithoutSelectedSchool =
-            CurrentUser.IsMat && string.IsNullOrWhiteSpace(CurrentUser.GroupSelectedSchoolUrn);
+        var selectedSchools = await GetFocusedOrSelectedSchoolsAsync();
+        var isMatWithoutSelectedSchool = CurrentUser.IsMat && selectedSchools.Count == 0;
 
         if (isMatWithoutSelectedSchool)
         {
@@ -182,10 +180,12 @@ public class QuestionsViewBuilder(
 
         if (isMatWithoutSelectedSchool)
         {
+            var groupSchools = await CurrentUser.GetGroupSchoolsAsync();
             viewModel.TrustSchoolAssessments = await BuildTrustSchoolAssessments(
                 categorySlug,
                 sectionSlug,
-                section
+                section,
+                groupSchools
             );
 
             viewModel.TrustSchoolAssessmentContinueHref =
@@ -202,7 +202,7 @@ public class QuestionsViewBuilder(
 
         var question = await ContentfulService.GetQuestionByIdAsync(questionId);
 
-        var viewModel = await GenerateViewModel(controller, question, null, null, null, null);
+        var viewModel = GenerateViewModel(controller, question, null, null, null, null);
         return controller.View(QuestionView, viewModel);
     }
 
@@ -212,13 +212,15 @@ public class QuestionsViewBuilder(
         string sectionSlug
     )
     {
-        var establishmentId = await GetRoutingEstablishmentId();
         var section = await ContentfulService.GetSectionBySlugAsync(sectionSlug);
+        var selectedEstablishmentIds = (await GetFocusedOrSelectedSchoolsAsync()).Select(s =>
+            s.EstablishmentId
+        );
 
         try
         {
             var nextQuestion = await _questionService.GetNextUnansweredQuestion(
-                establishmentId,
+                selectedEstablishmentIds.First(),
                 section
             );
             if (nextQuestion is null)
@@ -238,8 +240,12 @@ public class QuestionsViewBuilder(
         }
         catch (DatabaseException)
         {
-            // Remove the current invalid submission and redirect to self-assessment page
-            await _submissionService.SetSubmissionInaccessibleAsync(establishmentId, section.Id);
+            foreach (var establishmentId in selectedEstablishmentIds)
+                // Remove the current invalid submission and redirect to self-assessment page
+                await _submissionService.SetSubmissionInaccessibleAsync(
+                    establishmentId,
+                    section.Id
+                );
 
             controller.TempData[StatePassingMechanismConstants.SubtopicError] =
                 await BuildErrorMessage();
@@ -254,35 +260,23 @@ public class QuestionsViewBuilder(
     private async Task<List<TrustSchoolAssessmentRowViewModel>> BuildTrustSchoolAssessments(
         string categorySlug,
         string sectionSlug,
-        QuestionnaireSectionEntry section
+        QuestionnaireSectionEntry section,
+        IEnumerable<SelectedEstablishmentDataModel> schools
     )
     {
-        var groupId = CurrentUser.UserOrganisationId
-            ?? throw new InvalidDataException(
-                "User is a MAT user but does not have an organisation ID"
-            );
-
-        var schools = await groupService.GetGroupSchoolsAsync(groupId, true) ?? [];
-
         var rows = new List<TrustSchoolAssessmentRowViewModel>();
 
         foreach (var school in schools)
         {
-            var schoolEstablishment = await establishmentService.GetEstablishmentByReferenceAsync(
-                school.Urn
+            var submission = await _submissionService.GetLatestSubmissionResponsesModel(
+                school.EstablishmentId,
+                section,
+                [
+                    SubmissionStatus.InProgress,
+                    SubmissionStatus.CompleteNotReviewed,
+                    SubmissionStatus.CompleteReviewed,
+                ]
             );
-
-            var submission = schoolEstablishment is null
-                ? null
-                : await _submissionService.GetLatestSubmissionResponsesModel(
-                    schoolEstablishment.Id,
-                    section,
-                    [
-                        SubmissionStatus.InProgress,
-                        SubmissionStatus.CompleteNotReviewed,
-                        SubmissionStatus.CompleteReviewed,
-                    ]
-                );
 
             var status = submission?.Status ?? SubmissionStatus.NotStarted;
 
@@ -297,7 +291,7 @@ public class QuestionsViewBuilder(
             rows.Add(
                 new TrustSchoolAssessmentRowViewModel
                 {
-                    SchoolName = school.EstablishmentName,
+                    SchoolName = school.Name,
                     Status = status,
                     ViewAnswersHref = hasInProgressSubmission
                         ? $"/school/{categorySlug}/{sectionSlug}/self-assessment/view-answers?schoolUrn={school.Urn}"
@@ -315,14 +309,18 @@ public class QuestionsViewBuilder(
         string sectionSlug
     )
     {
-        var establishmentId = await GetActiveEstablishmentIdOrThrowException();
+        var focusedSchool = await CurrentUser.GetFocusedSchoolAsync()
+            ?? throw new InvalidOperationException(
+                "Cannot continue self-assessment as there is no focused school."
+            );
+
         var section = await ContentfulService.GetSectionBySlugAsync(sectionSlug)
             ?? throw new ContentfulDataUnavailableException(
                 $"Could not find section for slug {sectionSlug}"
             );
 
         var submissionModel = await _submissionService.GetLatestSubmissionResponsesModel(
-            establishmentId,
+            focusedSchool.EstablishmentId,
             section,
             status: null
         );
@@ -343,9 +341,6 @@ public class QuestionsViewBuilder(
 
             return controller.View(RestartObsoleteAssessmentView, restartObsoleteViewModel);
         }
-        ;
-
-        var establishment = await establishmentService.GetEstablishmentByIdAsync(establishmentId);
 
         var viewModel = new ContinueSelfAssessmentViewModel
         {
@@ -357,7 +352,7 @@ public class QuestionsViewBuilder(
             Responses = submissionModel.Responses,
             CategorySlug = categorySlug,
             SectionSlug = sectionSlug,
-            SchoolName = establishment?.OrgName ?? string.Empty,
+            SchoolName = focusedSchool.Name ?? string.Empty,
         };
 
         return controller.View(ContinueSelfAssessmentView, viewModel);
@@ -370,7 +365,11 @@ public class QuestionsViewBuilder(
         bool isObsoleteSubmissionFlow
     )
     {
-        var establishmentId = await GetActiveEstablishmentIdOrThrowException();
+        var focusedSchool = await CurrentUser.GetFocusedSchoolAsync()
+            ?? throw new InvalidOperationException(
+                "Cannot continue self-assessment as there is no focused school."
+            );
+
         var section = await ContentfulService.GetSectionBySlugAsync(sectionSlug)
             ?? throw new ContentfulDataUnavailableException(
                 $"Could not find interstitial page for section {sectionSlug}"
@@ -378,7 +377,10 @@ public class QuestionsViewBuilder(
 
         if (!isObsoleteSubmissionFlow)
         {
-            await _submissionService.SetSubmissionInaccessibleAsync(establishmentId, section.Id);
+            await _submissionService.SetSubmissionInaccessibleAsync(
+                focusedSchool.EstablishmentId,
+                section.Id
+            );
         }
         ;
 
@@ -395,13 +397,16 @@ public class QuestionsViewBuilder(
         string sectionSlug
     )
     {
-        var establishmentId = await GetActiveEstablishmentIdOrThrowException();
+        var focusedSchool = await CurrentUser.GetFocusedSchoolAsync();
+        var focusedSchoolId = focusedSchool?.EstablishmentId
+            ?? throw new InvalidOperationException("User has no focused school");
+
         var section = await ContentfulService.GetSectionBySlugAsync(sectionSlug)
             ?? throw new ContentfulDataUnavailableException(
                 $"Could not find interstitial page for section {sectionSlug}"
             );
 
-        await _submissionService.RestoreInaccessibleSubmissionAsync(establishmentId, section.Id);
+        await _submissionService.RestoreInaccessibleSubmissionAsync(focusedSchoolId, section.Id);
 
         return controller.RedirectToAction(
             nameof(QuestionsController.GetNextUnansweredQuestion),
@@ -418,17 +423,18 @@ public class QuestionsViewBuilder(
         string questionSlug
     )
     {
-        var selectedEstablishmentIds = CurrentUser.IsGroup
-            ? _matEstablishmentProvider.GetSelectedEstablishmentIdsFromSession().ToArray()
-            : [];
+        var selectedEstablishments = await GetFocusedOrSelectedSchoolsAsync();
+        var selectedEstablishmentIds = selectedEstablishments
+            ?.Select(e => e.EstablishmentId)
+            .ToArray()
+            ?? [];
 
-        var userId = GetUserIdOrThrowException();
-        var activeEstablishmentId = await GetActiveEstablishmentIdOrThrowException();
-
-        var userOrganisationId = CurrentUser.UserOrganisationId
-            ?? throw new InvalidOperationException(
-                "User organisation ID is null - user needs to be logged in to submit an answer"
+        if (selectedEstablishmentIds!.Length == 0)
+        {
+            throw new InvalidOperationException(
+                "User attempted to submit an answer but there are no focused or selected schools"
             );
+        }
 
         var section = await ContentfulService.GetSectionBySlugAsync(sectionSlug)
             ?? throw new ContentfulDataUnavailableException(
@@ -439,7 +445,7 @@ public class QuestionsViewBuilder(
 
         if (!controller.ModelState.IsValid)
         {
-            var viewModel = await GenerateViewModel(
+            var viewModel = GenerateViewModel(
                 controller,
                 question,
                 section,
@@ -448,9 +454,9 @@ public class QuestionsViewBuilder(
                 answerViewModel.ChosenAnswer?.Answer.Id
             );
 
-            viewModel.ErrorMessages = controller
-                .ModelState.Values.SelectMany(value => value.Errors.Select(err => err.ErrorMessage))
-                .ToArray();
+            viewModel.ErrorMessages = controller.ModelState.Values.SelectMany(value =>
+                value.Errors.Select(err => err.ErrorMessage)
+            );
 
             return controller.View(QuestionView, viewModel);
         }
@@ -458,11 +464,10 @@ public class QuestionsViewBuilder(
         try
         {
             await SubmitAnswerForSelectedEstablishments(
-                userId,
-                userOrganisationId,
+                CurrentUser.UserId,
+                (await CurrentUser.GetUserEstablishmentAsync()).Id,
                 answerViewModel,
-                activeEstablishmentId,
-                selectedEstablishmentIds
+                selectedEstablishmentIds.ToArray()
             );
         }
         catch (Exception e)
@@ -473,7 +478,7 @@ public class QuestionsViewBuilder(
                 e.Message
             );
 
-            var viewModel = await GenerateViewModel(
+            var viewModel = GenerateViewModel(
                 controller,
                 question,
                 section,
@@ -487,23 +492,13 @@ public class QuestionsViewBuilder(
             return controller.View(QuestionView, viewModel);
         }
 
-        var routingEstablishmentId =
-            CurrentUser.IsGroup && selectedEstablishmentIds.Length > 0
-                ? selectedEstablishmentIds[0]
-                : activeEstablishmentId;
-
-        var targetEstablishmentIdsLog =
-            CurrentUser.IsMat && selectedEstablishmentIds.Length > 0
-                ? selectedEstablishmentIds
-                : [activeEstablishmentId];
-
         Logger.LogInformation(
             "Submitting answer for establishment IDs: {TargetEstablishmentIds}",
-            string.Join(", ", targetEstablishmentIdsLog)
+            string.Join(", ", selectedEstablishmentIds)
         );
 
         var nextQuestion = await _questionService.GetNextUnansweredQuestion(
-            routingEstablishmentId,
+            selectedEstablishmentIds.First(),
             section
         );
 
@@ -516,7 +511,7 @@ public class QuestionsViewBuilder(
                 {
                     categorySlug,
                     sectionSlug,
-                    questionSlug = nextQuestion.Slug
+                    questionSlug = nextQuestion.Slug,
                 }
             );
         }
@@ -526,53 +521,20 @@ public class QuestionsViewBuilder(
 
     private async Task SubmitAnswerForSelectedEstablishments(
         int userId,
-        int userOrganisationId,
+        int userEstablishmentId,
         SubmitAnswerInputViewModel answerViewModel,
-        int activeEstablishmentId,
         int[] selectedEstablishmentIds
     )
     {
-        var establishmentIds =
-            CurrentUser.IsGroup && selectedEstablishmentIds.Length > 0
-                ? selectedEstablishmentIds
-                : [activeEstablishmentId];
-
-        foreach (var establishmentId in establishmentIds)
+        foreach (var establishmentId in selectedEstablishmentIds)
         {
             await _submissionService.SubmitAnswerAsync(
                 userId,
                 establishmentId,
-                userOrganisationId,
+                userEstablishmentId,
                 answerViewModel.ToModel()
             );
         }
-    }
-
-    private async Task PopulateMatSelectedSchools(QuestionViewModel viewModel)
-    {
-        var selectedSchoolNames = await _matEstablishmentProvider.GetSelectedSchoolNamesAsync(
-            CurrentUser
-        );
-
-        viewModel.IsMatBulkAssessment = _matEstablishmentProvider.IsBulkAssessment();
-
-        viewModel.SelectedSchoolCount = selectedSchoolNames.Count;
-        viewModel.SelectedSchoolNames = selectedSchoolNames.ToList();
-    }
-
-    private async Task<int> GetRoutingEstablishmentId()
-    {
-        var activeEstablishmentId = await GetActiveEstablishmentIdOrThrowException();
-
-        if (!CurrentUser.IsMat)
-        {
-            return activeEstablishmentId;
-        }
-
-        var selectedEstablishmentIds =
-            _matEstablishmentProvider.GetSelectedEstablishmentIdsFromSession();
-
-        return selectedEstablishmentIds.Any() ? selectedEstablishmentIds[0] : activeEstablishmentId;
     }
 
     private async Task<string> BuildErrorMessage()
@@ -591,7 +553,7 @@ public class QuestionsViewBuilder(
         return errorMessage;
     }
 
-    private async Task<QuestionViewModel> GenerateViewModel(
+    private QuestionViewModel GenerateViewModel(
         Controller controller,
         QuestionnaireQuestionEntry question,
         QuestionnaireSectionEntry? section,
@@ -623,7 +585,10 @@ public class QuestionsViewBuilder(
             SectionId = section?.Id,
         };
 
-        await PopulateMatSelectedSchools(viewModel);
+        if (CurrentUser.CanSelectSchools)
+        {
+            viewModel.SelectedSchoolNames = CurrentUser.GetSelectedSchoolNames()!;
+        }
 
         return viewModel;
     }

@@ -57,9 +57,16 @@ public static class UserClaimsHelper
             organisationJson,
             _jsonSerialiserOptions
         );
-        if (organisation?.Id == Guid.Empty)
+
+        // Tiny hack: handle DSI TEST Multi-Academy Trust not having a UID
+        if (
+            organisation is not null
+            && organisation.Ukprn == DsiConstants.DsiTestMultiAcademyTrustUkprn
+            && organisation.Name == DsiConstants.DsiTestMultiAcademyTrustName
+        )
         {
-            return null;
+            organisation.GroupUid = "99999";
+            organisation.Uid = "99999";
         }
 
         return organisation;

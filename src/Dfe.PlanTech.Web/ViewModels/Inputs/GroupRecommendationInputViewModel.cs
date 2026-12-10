@@ -5,9 +5,8 @@ using Dfe.PlanTech.Core.Models;
 
 namespace Dfe.PlanTech.Web.ViewModels.Inputs;
 
-public class GroupRecommendationInputViewModel : IValidatableObject
+public class GroupRecommendationInputViewModel : FocusedAndSelectedSchoolsModel, IValidatableObject
 {
-    public List<string> SelectedSchoolsRefs { get; set; } = [];
     public string? SelectedStatus { get; set; } = string.Empty;
 
     public string? Notes { get; set; }
@@ -23,7 +22,7 @@ public class GroupRecommendationInputViewModel : IValidatableObject
             yield return new ValidationResult(error);
         }
 
-        if (SelectedSchoolsRefs.Count == 0)
+        if (SessionSchools is null || SessionSchools.Count() == 0)
         {
             yield return new ValidationResult("No schools selected");
         }

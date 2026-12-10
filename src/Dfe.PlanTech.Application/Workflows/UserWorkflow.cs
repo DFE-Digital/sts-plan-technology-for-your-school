@@ -21,18 +21,33 @@ public class UserWorkflow(
         return user?.AsDto();
     }
 
-    public async Task<SqlUserSettingsDto> UpsertUserSettingsAsync(
-        int userId,
-        RecommendationSortOrder sortOrder
-    )
+    public async Task<SqlUserDto> GetOrCreateUserAsync(string dfeSignInRef)
     {
-        var userSettings = await _userSettingsRepository.UpsertUserSettingsAsync(userId, sortOrder);
-        return userSettings.AsDto();
+        var existingUser = await _userRepository.GetUserBySignInRefAsync(dfeSignInRef);
+        if (existingUser is not null)
+        {
+            return existingUser.AsDto();
+        }
+
+        var newUser = await _userRepository.CreateUserBySignInRefAsync(dfeSignInRef);
+        return newUser.AsDto();
     }
 
     public async Task<SqlUserSettingsDto?> GetUserSettingsByUserIdAsync(int userId)
     {
         var userSettings = await _userSettingsRepository.GetUserSettingsByUserIdAsync(userId);
         return userSettings?.AsDto();
+    }
+
+    public async Task<SqlUserSettingsDto> SetUserRecommendationSortOrderAsync(
+        int userId,
+        RecommendationSortOrder sortOrder
+    )
+    {
+        var userSettings = await _userSettingsRepository.SetUserRecommendationSortOrderAsync(
+            userId,
+            sortOrder
+        );
+        return userSettings.AsDto();
     }
 }

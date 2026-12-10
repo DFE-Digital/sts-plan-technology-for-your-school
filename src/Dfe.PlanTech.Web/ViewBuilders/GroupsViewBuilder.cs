@@ -4,7 +4,6 @@ using Dfe.PlanTech.Application.Services.Interfaces;
 using Dfe.PlanTech.Core.Configuration;
 using Dfe.PlanTech.Core.Constants;
 using Dfe.PlanTech.Core.Contentful.Models;
-using Dfe.PlanTech.Core.DataTransferObjects.Sql;
 using Dfe.PlanTech.Core.Enums;
 using Dfe.PlanTech.Core.Exceptions;
 using Dfe.PlanTech.Core.Helpers;
@@ -63,7 +62,8 @@ public class GroupsViewBuilder(
     {
         // Get the user's organisation ID (the MAT/group), not the active establishment
         // At this point, the user hasn't selected a school yet
-        var establishmentId = GetUserOrganisationIdOrThrowException();
+
+        var establishment = await CurrentUser.GetUserEstablishmentAsync();
 
         var selectASchoolPageContent = await ContentfulService.GetPageBySlugAsync(
             UrlConstants.GroupsSelectionPageSlug
@@ -72,33 +72,40 @@ public class GroupsViewBuilder(
                 $"Could not find contentful page for slug '{UrlConstants.GroupsSelectionPageSlug}'"
             );
 
-        var groupName = CurrentUser.UserOrganisationName ?? "Your organisation";
+        var groupName = establishment.OrgName ?? "Your organisation";
         List<ContentfulEntry> content = selectASchoolPageContent.Content ?? [];
 
         var sections = await ContentfulService.GetAllSectionsAsync();
         var allRecommendations = sections.SelectMany(section => section.CoreRecommendations);
         string totalRecommendations = allRecommendations.Count().ToString();
 
-        var showSelectSelfAssessmentToSubmit = await HasOutstandingSelfAssessmentsAsync(
-            establishmentId,
-            sections
-        );
+        var groupSchools = await CurrentUser.GetGroupSchoolsAsync();
+        var schoolEstablishmentIds = groupSchools
+            ?.Select(school => school.EstablishmentId)
+            .ToArray()
+            ?? [];
 
-        var groupSchools = await _groupService.GetGroupSchoolsAsync(
-            establishmentId,
-            includeRecommendationCounts: true
+        var showSelectSelfAssessmentToSubmit = await HasOutstandingSelfAssessmentsAsync(
+            schoolEstablishmentIds,
+            sections
         );
 
         var contactLink = await ContentfulService.GetLinkByIdAsync(_contactOptions.LinkId);
 
+        var inProgressOrCompletedRecommendationCounts =
+            await _recommendationService.GetInProgressOrCompletedRecommendationCounts(
+                schoolEstablishmentIds
+            );
+
         var viewModel = new GroupsSelectorViewModel
         {
             GroupName = groupName,
-            GroupEstablishments = groupSchools,
+            GroupEstablishments = groupSchools ?? [],
             BeforeTitleContent = selectASchoolPageContent.BeforeTitleContent ?? [],
             Title = new ComponentTitleEntry(groupName),
             Content = content,
             TotalRecommendations = totalRecommendations,
+            InProgressOrCompletedRecommendationCounts = inProgressOrCompletedRecommendationCounts,
             ProgressRetrievalErrorMessage = string.IsNullOrEmpty(totalRecommendations)
                 ? "Unable to retrieve progress"
                 : null,
@@ -164,11 +171,9 @@ public class GroupsViewBuilder(
         GroupsSelectSchoolsToUpdateStatusViewModel? viewModel = null
     )
     {
-        CurrentUser.ClearSelectedGroupSchool();
-        controller.HttpContext.Session.Remove(SessionConstants.SelectedEstablishmentsKey);
+        CurrentUser.ClearSelectedSchools();
 
-        //Get the MAT ID
-        var establishmentId = GetUserOrganisationIdOrThrowException();
+        var matEstablishmentId = (await CurrentUser.GetUserEstablishmentAsync()).Id;
 
         var categorySlug = controller.RouteData.Values["categorySlug"]?.ToString();
 
@@ -192,9 +197,9 @@ public class GroupsViewBuilder(
             ?? throw new ArgumentException("Could not find recommendation");
 
         var latestEstRecHistory =
-            await _groupService.GetLatestGroupEstablishmentRecommendationHistoryByRecommendationId(
-                establishmentId,
-                recommendation.Id
+            await _groupService.GetLatestGroupEstablishmentRecommendationHistoryByRecommendationRef(
+                matEstablishmentId,
+                recommendation.ContentfulSysId
             );
 
         var latestEstRecHistoryWithRecs = latestEstRecHistory
@@ -223,9 +228,9 @@ public class GroupsViewBuilder(
         viewModel.CategorySlug = categorySlug;
         viewModel.RecommendationChunk = recommendationChunk;
 
-        viewModel.ErrorMessages = controller
-            .ModelState.Values.SelectMany(value => value.Errors.Select(err => err.ErrorMessage))
-            .ToArray();
+        viewModel.ErrorMessages = controller.ModelState.Values.SelectMany(value =>
+            value.Errors.Select(err => err.ErrorMessage)
+        );
 
         return controller.View(SelectSchoolsToUpdateStatusViewName, viewModel);
     }
@@ -239,7 +244,7 @@ public class GroupsViewBuilder(
     {
         var categorySlug = controller.RouteData.Values["categorySlug"]?.ToString();
 
-        if (viewModel?.SelectedSchoolsRefs == null || viewModel.SelectedSchoolsRefs.Count == 0)
+        if (viewModel?.SessionSchools == null || viewModel.SessionSchools.Count() == 0)
         {
             return await RouteToSelectSchoolsToUpdateStatusViewModelAsync(
                 controller,
@@ -260,53 +265,26 @@ public class GroupsViewBuilder(
                 $"Could not find recommendation for slug {recommendationSlug}"
             );
 
-        var schools = await _establishmentService.GetEstablishmentsByReferencesAsync(
-            viewModel.SelectedSchoolsRefs.ToArray()
-        );
+        await CurrentUser.SetSelectedSchoolsAsync(viewModel);
+        var selectedSchools = await GetSelectedSchoolsWithSubmissionStatuses(section);
 
-        var userEstablishmentId = GetUserOrganisationIdOrThrowException();
-
-        var establishmentLinks = await _groupService.GetGroupSchoolsAsync(userEstablishmentId);
-
-        if (establishmentLinks == null || establishmentLinks.Count == 0)
+        foreach (var selectedSchool in selectedSchools)
         {
-            throw new InvalidDataException(
-                $"Could not find linked establishments for group ID: {userEstablishmentId}"
-            );
+            if (selectedSchool.LatestSubmissionStatus == SubmissionStatus.InProgress)
+            {
+                await _submissionService.SetSubmissionInaccessibleAsync(
+                    selectedSchool.EstablishmentId,
+                    section.Id
+                );
+            }
         }
 
-        var selectedSchoolIds = new List<int>();
-
-        if (
-            viewModel.SelectedSchoolsRefs.Any(s =>
-                !VerifyGroupSchoolMembership(s, establishmentLinks)
-            )
-        )
-            throw new InvalidDataException(
-                "One or more selected schools are not within the user's group"
-            );
-
-        await AddSelectedSchoolsForStatusUpdateAsync(
-            viewModel.SelectedSchoolsRefs,
-            establishmentLinks,
-            section,
-            selectedSchoolIds
-        );
-        controller.HttpContext.Session.SetValue<IEnumerable<int>>(
-            SessionConstants.SelectedEstablishmentsKey,
-            selectedSchoolIds
-        );
-
         viewModel.StatusOptions = Enum.GetValues<RecommendationStatus>()
-            .ToDictionary<RecommendationStatus, RecommendationStatus, string>(
-                key => key,
-                key => EnumExtensions.GetDisplayName(key)
-            );
+            .ToDictionary(key => key, key => EnumExtensions.GetDisplayName(key));
         viewModel.CurrentChunk = recommendationChunk;
         viewModel.Section = section;
         viewModel.SectionSlug = sectionSlug;
         viewModel.CategorySlug = categorySlug;
-        viewModel.SelectedSchoolNames = schools.Select(s => s.OrgName).ToList();
 
         controller.ViewData[StatePassingMechanismConstants.Title] =
             "Select status for recommendation";
@@ -318,10 +296,6 @@ public class GroupsViewBuilder(
         Controller controller
     )
     {
-        // Get the MAT id
-        var establishmentId = GetUserOrganisationIdOrThrowException();
-        var groupName = CurrentUser.UserOrganisationName ?? "Your organisation";
-
         //Get all categories so e2e testing categories appear when enabled
         var allCategories = await ContentfulService.GetAllCategoriesAsync() ?? [];
 
@@ -345,23 +319,9 @@ public class GroupsViewBuilder(
             );
         }
 
-        // establishments for the MAT
-        var matEstablishmentLinks = await _groupService.GetGroupSchoolsAsync(establishmentId);
-
-        // Get urn's from links (filter for distinct, white spaces).
-        var matEstablishmentUrns = matEstablishmentLinks
-            .Select(e => e.Urn)
-            .Where(urn => !string.IsNullOrWhiteSpace(urn))
-            .Distinct()
+        var matEstablishmentIds = (await CurrentUser.GetGroupSchoolsAsync())
+            .Select(gs => gs.EstablishmentId)
             .ToArray();
-
-        // Retrieve the actual establishments.
-        var matEstablishments = await _establishmentService.GetEstablishmentsByReferencesAsync(
-            matEstablishmentUrns
-        ) ?? [];
-
-        // Get the ids of the establishments.
-        var matEstablishmentIds = matEstablishments.Select(e => e.Id).Distinct().ToArray();
 
         // Get the completed submissions for the MAT.
         var completedSubmissions =
@@ -377,16 +337,17 @@ public class GroupsViewBuilder(
 
         var viewModel = new GroupSelectAssessmentViewModel()
         {
-            GroupName = groupName,
+            GroupName = (await CurrentUser.GetUserEstablishmentAsync()).OrgName
+                ?? "Your organisation",
             Categories = categories
                 .Select(c => new CategorySectionViewModel
                 {
                     CategoryName = c.Header?.Text ?? string.Empty,
                     Sections = (c.Sections ?? [])
-                        .Select(ccs =>
+                        .Select(section =>
                         {
                             var completedCount = completedCountBySectionId.GetValueOrDefault(
-                                ccs.Id
+                                section.Id
                             );
                             var uncompletedCount = Math.Max(
                                 0,
@@ -394,9 +355,9 @@ public class GroupsViewBuilder(
                             );
                             return new GroupSelectAssessmentSectionViewModel()
                             {
-                                SectionName = ccs.Name,
+                                SectionName = section.Name,
                                 CategorySlug = c.LandingPage?.Slug,
-                                SectionSlug = ccs.InterstitialPage.Slug,
+                                SectionSlug = section.InterstitialPage.Slug,
                                 UncompletedGroupSubmissions = uncompletedCount,
                             };
                         })
@@ -414,8 +375,7 @@ public class GroupsViewBuilder(
         GroupsSelectSchoolsToAssessViewModel? viewModel = null
     )
     {
-        CurrentUser.ClearSelectedGroupSchool();
-        controller.HttpContext.Session.Remove(SessionConstants.SelectedEstablishmentsKey);
+        CurrentUser.ClearSelectedSchools();
 
         var categorySlug = controller.RouteData.Values["categorySlug"]?.ToString();
         var section = await ContentfulService.GetSectionBySlugAsync(sectionSlug)
@@ -423,19 +383,9 @@ public class GroupsViewBuilder(
                 $"Could not find topic for slug '{sectionSlug}'"
             );
 
-        var establishmentId = GetUserOrganisationIdOrThrowException();
-
-        var establishmentLinks = await _groupService.GetGroupSchoolsAsync(establishmentId);
-
-        if (establishmentLinks == null || establishmentLinks.Count == 0)
-        {
-            throw new InvalidDataException(
-                $"Could not find linked establishments for group ID: {establishmentId}"
-            );
-        }
-
+        var groupSchools = await CurrentUser.GetGroupSchoolsAsync();
         var schoolSubmissions = await _groupService.GetGroupSubmissionInformationForSection(
-            establishmentLinks,
+            groupSchools,
             section.Id
         );
 
@@ -480,51 +430,24 @@ public class GroupsViewBuilder(
                 $"Could not find topic for slug '{sectionSlug}'"
             );
 
-        var userEstablishmentId = GetUserOrganisationIdOrThrowException();
-
-        var establishmentLinks = await _groupService.GetGroupSchoolsAsync(userEstablishmentId);
-
-        if (establishmentLinks == null || establishmentLinks.Count == 0)
-        {
-            throw new InvalidDataException(
-                $"Could not find linked establishments for group ID: {userEstablishmentId}"
-            );
-        }
-
         var selectedRefs = viewModel.SelectedSchoolsRefs.Contains("all")
-            ? viewModel.PresentedSchoolRefs.ToArray()
-            : viewModel.SelectedSchoolsRefs.ToArray();
+            ? viewModel.PresentedSchoolRefs
+            : viewModel.SelectedSchoolsRefs;
 
-        if (
-            selectedRefs.Length == 0
-            || selectedRefs.Any(s => !VerifyGroupSchoolMembership(s, establishmentLinks))
-        )
-            throw new InvalidDataException(
-                "One or more selected schools are not within the user's group"
-            );
-        if (selectedRefs.Length == 1)
+        await CurrentUser.SetSelectedSchoolsAsync(selectedRefs);
+
+        List<SelectedEstablishmentDataModel> selectedSchools =
+            await GetSelectedSchoolsWithSubmissionStatuses(section);
+
+        foreach (var selectedSchool in selectedSchools)
         {
-            var shouldContinue = await PrepareSingleSchoolAssessmentAsync(
-                controller,
-                selectedRefs[0],
-                section
-            );
-            if (shouldContinue)
+            if (selectedSchool.LatestSubmissionStatus == SubmissionStatus.InProgress)
             {
-                return controller.RedirectToRoute(
-                    QuestionsController.GetContinueSelfAssessmentAction,
-                    new { categorySlug, sectionSlug }
+                await _submissionService.SetSubmissionInaccessibleAsync(
+                    selectedSchool.EstablishmentId,
+                    section.Id
                 );
             }
-        }
-        else if (selectedRefs.Length > 1)
-        {
-            await PrepareMultipleSchoolAssessmentsAsync(
-                controller,
-                selectedRefs,
-                establishmentLinks,
-                section
-            );
         }
 
         var questionSlug = section.Questions.First().Slug;
@@ -540,201 +463,26 @@ public class GroupsViewBuilder(
         );
     }
 
-    private async Task AddSelectedSchoolsForStatusUpdateAsync(
-        IEnumerable<string> selectedSchoolRefs,
-        List<SqlEstablishmentLinkDto> establishmentLinks,
-        QuestionnaireSectionEntry section,
-        List<int> selectedSchoolIds
-    )
-    {
-        foreach (var schoolRef in selectedSchoolRefs)
-        {
-            if (!VerifyGroupSchoolMembership(schoolRef, establishmentLinks))
-                continue;
-
-            var school = await _establishmentService.GetEstablishmentByReferenceAsync(schoolRef);
-            if (school == null)
-                continue;
-
-            var latestSubmission = await _submissionService.GetLatestSubmissionResponsesModel(
-                school.Id,
-                section,
-                (SubmissionStatus?)null
-            );
-            if (latestSubmission?.Status == SubmissionStatus.InProgress)
-            {
-                await _submissionService.SetSubmissionInaccessibleAsync(school.Id, section.Id);
-            }
-            selectedSchoolIds.Add(school.Id);
-        }
-    }
-
-    private async Task<bool> PrepareSingleSchoolAssessmentAsync(
-        Controller controller,
-        string schoolRef,
-        QuestionnaireSectionEntry section
-    )
-    {
-        var school = await _establishmentService.GetEstablishmentByReferenceAsync(schoolRef)
-            ?? throw new InvalidDataException($"School with ref {schoolRef} not found");
-
-        if (
-            string.IsNullOrWhiteSpace(school.EstablishmentRef)
-            || string.IsNullOrWhiteSpace(school.OrgName)
-        )
-        {
-            throw new InvalidDataException($"School with ref {schoolRef} is missing required data");
-        }
-
-        // Required for the continue self-assessment page.
-        CurrentUser.SetGroupSelectedSchool(school.EstablishmentRef, school.OrgName);
-        controller.HttpContext.Session.SetValue<IEnumerable<int>>(
-            SessionConstants.SelectedEstablishmentsKey,
-            new List<int> { school.Id }
-        );
-
-        var latestSubmission = await _submissionService.GetLatestSubmissionResponsesModel(
-            school.Id,
-            section,
-            (SubmissionStatus?)null
-        );
-        return latestSubmission?.Status == SubmissionStatus.InProgress;
-    }
-
-    private async Task PrepareMultipleSchoolAssessmentsAsync(
-        Controller controller,
-        IEnumerable<string> selectedRefs,
-        List<SqlEstablishmentLinkDto> establishmentLinks,
-        QuestionnaireSectionEntry section
-    )
-    {
-        var selectedSchoolIds = new List<int>();
-        foreach (var schoolRef in selectedRefs)
-        {
-            if (!VerifyGroupSchoolMembership(schoolRef, establishmentLinks))
-                continue;
-
-            var school = await _establishmentService.GetEstablishmentByReferenceAsync(schoolRef);
-            if (school == null)
-                continue;
-
-            var latestSubmission = await _submissionService.GetLatestSubmissionResponsesModel(
-                school.Id,
-                section,
-                (SubmissionStatus?)null
-            );
-            if (latestSubmission?.Status == SubmissionStatus.InProgress)
-            {
-                await _submissionService.SetSubmissionInaccessibleAsync(school.Id, section.Id);
-            }
-            selectedSchoolIds.Add(school.Id);
-        }
-
-        controller.HttpContext.Session.SetValue<IEnumerable<int>>(
-            SessionConstants.SelectedEstablishmentsKey,
-            selectedSchoolIds
-        );
-    }
-
-    private bool VerifyGroupSchoolMembership(
-        string schoolRef,
-        List<SqlEstablishmentLinkDto> establishmentLinks
-    )
-    {
-        var establishment = establishmentLinks.Find(est => est.Urn == schoolRef);
-
-        if (establishment == null)
-        {
-            _logger.LogWarning(
-                "Selected school with ref {SchoolRef} not linked to user's group",
-                schoolRef
-            );
-            return false;
-        }
-
-        return true;
-    }
-
     public async Task RecordGroupSelectionAsync(
+        int selectedEstablishmentId,
         string selectedEstablishmentUrn,
         string selectedEstablishmentName
     )
     {
-        var userDsiReference = GetDsiReferenceOrThrowException();
-        var userOrganisationId = CurrentUser.UserOrganisationId;
-
-        // Construct the user's organisation model from individual properties
-        var userOrganisationModel = new EstablishmentModel
-        {
-            Id = CurrentUser.UserOrganisationDsiId ?? Guid.Empty,
-            Name = CurrentUser.UserOrganisationName ?? string.Empty,
-            Urn = CurrentUser.UserOrganisationUrn,
-            Ukprn = CurrentUser.UserOrganisationUkprn,
-            Uid = CurrentUser.UserOrganisationUid,
-            GroupUid = CurrentUser.UserOrganisationUid, // TODO: resolve some confusion here - the database table is `GroupUid` and is populated from the `uid` OIDC claim - possibly remove `groupUid` from `EstablishmentModel`?
-            Type = CurrentUser.UserOrganisationTypeName is null
-                ? null
-                : new IdWithNameModel { Name = CurrentUser.UserOrganisationTypeName },
-        };
-
         await _establishmentService.RecordGroupSelection(
-            userDsiReference,
-            userOrganisationId,
-            userOrganisationModel,
+            CurrentUser.UserId,
+            (await CurrentUser.GetUserEstablishmentAsync()).Id,
+            selectedEstablishmentId,
             selectedEstablishmentUrn,
             selectedEstablishmentName
         );
     }
 
-    private async Task<bool> HasOutstandingSelfAssessmentsAsync(
-        int matEstablishmentId,
-        IEnumerable<QuestionnaireSectionEntry> sections
-    )
-    {
-        var matEstablishmentLinks = await _groupService.GetGroupSchoolsAsync(matEstablishmentId);
-
-        var matEstablishmentUrns = matEstablishmentLinks
-            .Select(e => e.Urn)
-            .Where(urn => !string.IsNullOrWhiteSpace(urn))
-            .Distinct()
-            .ToArray();
-
-        var matEstablishments = await _establishmentService.GetEstablishmentsByReferencesAsync(
-            matEstablishmentUrns
-        ) ?? [];
-
-        var matEstablishmentIds = matEstablishments.Select(e => e.Id).Distinct().ToArray();
-
-        if (matEstablishmentIds.Length == 0)
-        {
-            return false;
-        }
-
-        var completedSubmissions = await _groupService.GetGroupCompletedSubmissionsBySections(
-            matEstablishmentIds
-        ) ?? [];
-
-        var requiredSectionIds = sections.Select(s => s.Id).Distinct().ToHashSet();
-
-        var completedSchoolSections = completedSubmissions
-            .Where(s => requiredSectionIds.Contains(s.SectionId))
-            .Select(s => (s.EstablishmentId, s.SectionId))
-            .Distinct()
-            .Count();
-
-        var totalRequiredSchoolSections = matEstablishmentIds.Length * requiredSectionIds.Count;
-
-        return completedSchoolSections < totalRequiredSchoolSections;
-    }
-
     public async Task<IActionResult> RouteToMatStandardsListAsync(Controller controller)
     {
-        CurrentUser.ClearSelectedGroupSchool();
-
-        controller.HttpContext.Session.Remove(SessionConstants.SelectedEstablishmentsKey);
+        CurrentUser.ClearSelectedSchools();
 
         var allCategories = await ContentfulService.GetAllCategoriesAsync() ?? [];
-
         var homePage = await ContentfulService.GetPageBySlugAsync("home");
 
         var orderedCategories = (homePage?.Content ?? [])
@@ -756,7 +504,8 @@ public class GroupsViewBuilder(
 
         var viewModel = new MatStandardsListViewModel
         {
-            GroupName = CurrentUser.UserOrganisationName ?? "Your organisation",
+            GroupName = (await CurrentUser.GetUserEstablishmentAsync()).OrgName
+                ?? "Your organisation",
             Categories = categories,
         };
 
@@ -775,8 +524,9 @@ public class GroupsViewBuilder(
         var categorySlug = controller.RouteData.Values["categorySlug"]?.ToString()
             ?? throw new InvalidDataException("Missing category slug");
 
-        var userId = CurrentUser.UserId!.Value;
-        var matEstablishmentId = GetUserOrganisationIdOrThrowException();
+        var userId = CurrentUser.UserId;
+        var matEstablishmentId = (await CurrentUser.GetUserEstablishmentAsync()).Id;
+        var selectedSchoolIds = CurrentUser.GetSelectedSchoolEstablishmentIds();
         var newStatus = viewModel.SelectedStatus.ToRecommendationStatus();
         if (newStatus is null)
         {
@@ -794,18 +544,11 @@ public class GroupsViewBuilder(
                 $"Could not find recommendation for slug {recommendationSlug}"
             );
 
-        var schools = await _establishmentService.GetEstablishmentsByReferencesAsync(
-            viewModel.SelectedSchoolsRefs.ToArray()
-        );
-
-        var schoolEstablishmentDtos = schools.ToList();
-        var schoolsCount = schoolEstablishmentDtos.Count();
-
         try
         {
             await _recommendationService.UpdateEstablishmentsRecommendationStatusAsync(
                 recommendationChunk.Id,
-                schoolEstablishmentDtos.Select(s => s.Id).ToArray(),
+                selectedSchoolIds,
                 userId,
                 newStatus.Value,
                 viewModel.Notes,
@@ -823,13 +566,14 @@ public class GroupsViewBuilder(
                 new GroupsSelectStatusToUpdateViewModel
                 {
                     SelectedStatusKey = newStatus.Value,
-                    SelectedSchoolsRefs = viewModel.SelectedSchoolsRefs,
+                    SessionSchoolsJson = viewModel.SessionSchoolsJson,
                     StatusErrorMessage =
                         "There was a problem updating the recommendation status. Try again.",
                 }
             );
         }
 
+        var schoolsCount = selectedSchoolIds.Count;
         var dynamicValues = new Dictionary<string, string>()
         {
             ["schoolCount"] = schoolsCount.ToString(),
@@ -845,12 +589,60 @@ public class GroupsViewBuilder(
                 ? microcopySuccessBodyText.Replace("schools", "school")
                 : microcopySuccessBodyText;
 
-        controller.TempData["StatusUpdateSuccessTitle"] = microcopySuccessBodyText;
+        controller.TempData[StatePassingMechanismConstants.StatusUpdateSuccessTitle] =
+            microcopySuccessBodyText;
 
         return controller.RedirectToGetMatSingleRecommendation(
             categorySlug,
             sectionSlug,
             recommendationSlug
         );
+    }
+
+    private async Task<bool> HasOutstandingSelfAssessmentsAsync(
+        int[] establishmentIds,
+        IEnumerable<QuestionnaireSectionEntry> sections
+    )
+    {
+        if (establishmentIds.Length == 0)
+        {
+            return false;
+        }
+
+        var completedSubmissions = await _groupService.GetGroupCompletedSubmissionsBySections(
+            establishmentIds
+        ) ?? [];
+
+        var requiredSectionIds = sections.Select(s => s.Id).Distinct().ToHashSet();
+
+        var completedSchoolSections = completedSubmissions
+            .Where(s => requiredSectionIds.Contains(s.SectionId))
+            .Select(s => (s.EstablishmentId, s.SectionId))
+            .Distinct()
+            .Count();
+
+        var totalRequiredSchoolSections = establishmentIds.Length * requiredSectionIds.Count;
+
+        return completedSchoolSections < totalRequiredSchoolSections;
+    }
+
+    private async Task<
+        List<SelectedEstablishmentDataModel>
+    > GetSelectedSchoolsWithSubmissionStatuses(QuestionnaireSectionEntry section)
+    {
+        var selectedSchools = CurrentUser.GetSelectedSchools() ?? [];
+
+        foreach (var school in selectedSchools)
+        {
+            var latestSubmissionForRef = await _submissionService.GetLatestSubmissionResponsesModel(
+                school.EstablishmentId,
+                section,
+                (SubmissionStatus?)null
+            );
+
+            school.LatestSubmissionStatus = latestSubmissionForRef?.Status;
+        }
+
+        return selectedSchools;
     }
 }

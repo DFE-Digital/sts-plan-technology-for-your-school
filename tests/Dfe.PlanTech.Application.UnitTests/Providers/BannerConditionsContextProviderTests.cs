@@ -1,20 +1,16 @@
 using Dfe.PlanTech.Application.Providers;
 using Dfe.PlanTech.Application.Providers.Interfaces;
 using Dfe.PlanTech.Application.Services.Interfaces;
-using Dfe.PlanTech.Core.Constants;
 using Dfe.PlanTech.Core.Contentful.Models;
 using Dfe.PlanTech.Core.DataTransferObjects.Sql;
 using Dfe.PlanTech.Core.Enums;
-using Microsoft.Extensions.Logging;
+using Dfe.PlanTech.Tests.Shared.Builders.Models;
 using NSubstitute;
 
-namespace Dfe.PlanTech.Application.UnitTests;
+namespace Dfe.PlanTech.Application.UnitTests.Providers;
 
 public class BannerConditionsContextProviderTests
 {
-    private readonly ILogger<BannerConditionsContextProvider> _logger = Substitute.For<
-        ILogger<BannerConditionsContextProvider>
-    >();
     private readonly ICurrentUserProvider _currentUser = Substitute.For<ICurrentUserProvider>();
     private readonly ISubmissionService _submissionService = Substitute.For<ISubmissionService>();
     private readonly IRecommendationService _recommendationService =
@@ -29,7 +25,6 @@ public class BannerConditionsContextProviderTests
             .Returns(Task.FromResult(true));
 
         return new(
-            _logger,
             _currentUser,
             _submissionService,
             _recommendationService,
@@ -136,21 +131,8 @@ public class BannerConditionsContextProviderTests
         bool expectedVisibility
     )
     {
-        _currentUser
-            .OrganisationCategoryIdMatchesAny(
-                Arg.Is<IEnumerable<string>>(x =>
-                    x.SequenceEqual(DsiConstants.EstablishmentOrganisationCategoryIds)
-                )
-            )
-            .Returns(isSchool);
-
-        _currentUser
-            .OrganisationCategoryIdMatchesAny(
-                Arg.Is<IEnumerable<string>>(x =>
-                    x.SequenceEqual(DsiConstants.SelectASchoolOrganisationCategoryIds)
-                )
-            )
-            .Returns(isGroup);
+        _currentUser.IsSchool.Returns(isSchool);
+        _currentUser.CanSelectSchools.Returns(isGroup);
 
         var banner = new ComponentNotificationBannerEntry
         {
@@ -192,7 +174,9 @@ public class BannerConditionsContextProviderTests
         bool expectedVisibility
     )
     {
-        _currentUser.GetActiveEstablishmentIdAsync().Returns(1);
+        _currentUser
+            .GetFocusedSchoolAsync()
+            .Returns(new SelectedEstablishmentDataModelBuilder().WithEstablishmentId(1).Build());
 
         var questionnaireSectionEntry = new QuestionnaireSectionEntry
         {
@@ -253,7 +237,9 @@ public class BannerConditionsContextProviderTests
         bool expectedVisibility
     )
     {
-        _currentUser.GetActiveEstablishmentIdAsync().Returns(1);
+        _currentUser
+            .GetFocusedSchoolAsync()
+            .Returns(new SelectedEstablishmentDataModelBuilder().WithEstablishmentId(1).Build());
 
         var questionnaireSectionEntry = new RecommendationChunkEntry
         {

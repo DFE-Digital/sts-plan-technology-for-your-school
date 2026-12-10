@@ -5,9 +5,15 @@ namespace Dfe.PlanTech.Application.Services.Interfaces;
 
 public interface IEstablishmentService
 {
-    public Task<SqlEstablishmentDto> GetOrCreateEstablishmentAsync(
+    Task<SqlEstablishmentDto> GetOrCreateEstablishmentAsync(EstablishmentModel establishmentModel);
+
+    Task<SqlEstablishmentDto> GetOrCreateSchoolAsync(
         string establishmentUrn,
         string establishmentName
+    );
+
+    Task<List<SqlEstablishmentDto>> GetOrCreateSchoolsAsync(
+        IEnumerable<SelectedEstablishmentDataModel> schoolsData
     );
 
     Task<IEnumerable<SqlEstablishmentDto>> GetEstablishmentsByReferencesAsync(
@@ -18,10 +24,12 @@ public interface IEstablishmentService
 
     Task<SqlEstablishmentDto> GetEstablishmentByIdAsync(int id);
 
+    Task<IEnumerable<SqlEstablishmentDto>> GetEstablishmentsByIdsAsync(IEnumerable<int> ids);
+
     Task RecordGroupSelection(
-        string userDsiReference,
-        int? userEstablishmentId,
-        EstablishmentModel userEstablishmentModel,
+        int userId,
+        int userEstablishmentId,
+        int selectedEstablishmentId,
         string selectedEstablishmentUrn,
         string selectedEstablishmentName
     );

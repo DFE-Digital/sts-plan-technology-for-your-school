@@ -1,30 +1,25 @@
 using Dfe.PlanTech.Application.Providers.Interfaces;
 using Dfe.PlanTech.Application.Services.Interfaces;
-using Dfe.PlanTech.Core.Constants;
 using Dfe.PlanTech.Core.Contentful.Models;
 using Dfe.PlanTech.Core.Enums;
-using Microsoft.Extensions.Logging;
 
 namespace Dfe.PlanTech.Application.Providers;
 
 public class BannerConditionsContextProvider(
-    ILogger<BannerConditionsContextProvider> logger,
     ICurrentUserProvider currentUser,
     ISubmissionService submissionService,
     IRecommendationService recommendationService,
     IUserContentViewService userContentViewService
 ) : IBannerConditionsContextProvider
 {
-    private readonly ILogger<BannerConditionsContextProvider> _logger =
-        logger ?? throw new ArgumentNullException(nameof(logger));
-    private readonly ICurrentUserProvider _currentUser =
-        currentUser ?? throw new ArgumentNullException(nameof(currentUser));
-    private readonly ISubmissionService _submissionService =
-        submissionService ?? throw new ArgumentNullException(nameof(submissionService));
-    private readonly IRecommendationService _recommendationService =
-        recommendationService ?? throw new ArgumentNullException(nameof(recommendationService));
-    private readonly IUserContentViewService _userContentViewService =
-        userContentViewService ?? throw new ArgumentNullException(nameof(userContentViewService));
+    private readonly ICurrentUserProvider _currentUser = currentUser
+        ?? throw new ArgumentNullException(nameof(currentUser));
+    private readonly ISubmissionService _submissionService = submissionService
+        ?? throw new ArgumentNullException(nameof(submissionService));
+    private readonly IRecommendationService _recommendationService = recommendationService
+        ?? throw new ArgumentNullException(nameof(recommendationService));
+    private readonly IUserContentViewService _userContentViewService = userContentViewService
+        ?? throw new ArgumentNullException(nameof(userContentViewService));
 
     public async Task<bool> RecordViewActionAndGetBannerVisibility(
         ComponentNotificationBannerEntry banner
@@ -61,22 +56,12 @@ public class BannerConditionsContextProvider(
             }
         }
 
-        if (
-            banner.ShowToSchoolUsers == false
-            && _currentUser.OrganisationCategoryIdMatchesAny(
-                DsiConstants.EstablishmentOrganisationCategoryIds
-            )
-        )
+        if (banner.ShowToSchoolUsers == false && _currentUser.IsSchool)
         {
             return false; // Banner is not for school users, and the user is a school user
         }
 
-        if (
-            banner.ShowToGroupUsers == false
-            && _currentUser.OrganisationCategoryIdMatchesAny(
-                DsiConstants.SelectASchoolOrganisationCategoryIds
-            )
-        )
+        if (banner.ShowToGroupUsers == false && _currentUser.CanSelectSchools)
         {
             return false; // Banner is not for group users, and the user is a group user
         }
@@ -86,9 +71,7 @@ public class BannerConditionsContextProvider(
             return true; // No conditions, show the banner
         }
 
-        var establishmentId =
-            await _currentUser.GetActiveEstablishmentIdAsync()
-            ?? throw new InvalidDataException(nameof(_currentUser.GetActiveEstablishmentIdAsync));
+        var establishmentId = (await _currentUser.GetFocusedSchoolAsync())!.EstablishmentId;
 
         foreach (var condition in banner.Conditions)
         {

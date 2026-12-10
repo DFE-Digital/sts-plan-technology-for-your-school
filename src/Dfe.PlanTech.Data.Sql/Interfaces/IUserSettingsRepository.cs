@@ -5,10 +5,10 @@ namespace Dfe.PlanTech.Data.Sql.Interfaces
 {
     public interface IUserSettingsRepository
     {
-        Task<UserSettingsEntity> UpsertUserSettingsAsync(
+        Task<UserSettingsEntity?> GetUserSettingsByUserIdAsync(int userId);
+        Task<UserSettingsEntity> SetUserRecommendationSortOrderAsync(
             int userId,
             RecommendationSortOrder sortOrder
         );
-        Task<UserSettingsEntity?> GetUserSettingsByUserIdAsync(int userId);
     }
 }

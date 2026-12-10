@@ -8,7 +8,7 @@ public interface IGroupWorkflow
 {
     Task<List<SqlSubmissionDto>> GetGroupCompletedSubmissions(int[] establishmentIds);
     Task<List<SubmissionInformationModel>> GetGroupSubmissionInformationForSection(
-        List<SqlEstablishmentLinkDto> establishmentLinks,
+        List<SelectedEstablishmentDataModel> groupSchools,
         string sectionId
     );
 
@@ -17,14 +17,8 @@ public interface IGroupWorkflow
             EstablishmentEntity establishment,
             EstablishmentRecommendationHistoryEntity? recommendationHistory
         )>
-    > GetLatestGroupEstablishmentRecommendationHistoryByRecommendationId(
+    > GetLatestGroupEstablishmentRecommendationHistoryByRecommendationRefAsync(
         int establishmentId,
-        int recommendationId
+        string recommendationRef
     );
-    Task<GroupEstablishmentModel> GetGroupEstablishmentContextAsync(int groupEstablishmentId);
-    Task<List<SqlEstablishmentLinkDto>> GetGroupSchoolsAsync(
-        int groupEstablishmentId,
-        bool includeRecommendationCounts = false
-    );
-    Task<bool> IsSchoolWithinGroupAsync(int groupEstablishmentId, string schoolUrn);
 }
