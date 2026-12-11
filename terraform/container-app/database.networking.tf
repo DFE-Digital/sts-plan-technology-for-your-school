@@ -28,11 +28,10 @@ resource "azurerm_private_endpoint" "database" {
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "database_default" {
-  count                 = local.create_db_network ? 1 : 0
-  name                  = "default_vnet"
-  resource_group_name   = local.resource_group_name
-  private_dns_zone_name = azurerm_private_dns_zone.database[0].name
-  virtual_network_id    = module.main_hosting.networking.vnet_id
+  count               = local.create_db_network ? 1 : 0
+  name                = "default_vnet"
+  private_dns_zone_id = azurerm_private_dns_zone.database[0].id
+  virtual_network_id  = module.main_hosting.networking.vnet_id
 
   tags = local.tags
 }

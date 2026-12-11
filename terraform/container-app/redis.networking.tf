@@ -26,10 +26,9 @@ resource "azurerm_private_endpoint" "redis" {
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "redis_default" {
-  name                  = "default_vnet"
-  resource_group_name   = local.resource_group_name
-  private_dns_zone_name = azurerm_private_dns_zone.redis.name
-  virtual_network_id    = module.main_hosting.networking.vnet_id
+  name                = "default_vnet"
+  private_dns_zone_id = azurerm_private_dns_zone.redis.id
+  virtual_network_id  = module.main_hosting.networking.vnet_id
 
   tags = local.tags
 }

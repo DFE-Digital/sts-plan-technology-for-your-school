@@ -77,16 +77,16 @@ resource "azurerm_storage_account_network_rules" "container_app" {
 resource "azurerm_storage_container" "container_app" {
   count = local.enable_container_app_blob_storage ? 1 : 0
 
-  name                 = "${local.resource_prefix}-storage"
-  storage_account_name = azurerm_storage_account.container_app[0].name
+  name               = "${local.resource_prefix}-storage"
+  storage_account_id = azurerm_storage_account.container_app[0].id
 }
 
 resource "azurerm_storage_share" "container_app" {
   count = local.enable_container_app_file_share ? 1 : 0
 
-  name                 = "${local.resource_prefix}-storage"
-  storage_account_name = azurerm_storage_account.container_app[0].name
-  quota                = local.storage_account_file_share_quota_gb
+  name               = "${local.resource_prefix}-storage"
+  storage_account_id = azurerm_storage_account.container_app[0].id
+  quota              = local.storage_account_file_share_quota_gb
 }
 
 resource "azurerm_monitor_diagnostic_setting" "blobs" {
@@ -100,17 +100,6 @@ resource "azurerm_monitor_diagnostic_setting" "blobs" {
   enabled_log {
     category_group = "Audit"
   }
-
-  # The below metrics are kept in to avoid a diff in the Terraform Plan output
-  metric {
-    category = "Capacity"
-    enabled  = false
-  }
-
-  metric {
-    category = "Transaction"
-    enabled  = false
-  }
 }
 
 resource "azurerm_monitor_diagnostic_setting" "files" {
@@ -123,17 +112,6 @@ resource "azurerm_monitor_diagnostic_setting" "files" {
 
   enabled_log {
     category_group = "Audit"
-  }
-
-  # The below metrics are kept in to avoid a diff in the Terraform Plan output
-  metric {
-    category = "Capacity"
-    enabled  = false
-  }
-
-  metric {
-    category = "Transaction"
-    enabled  = false
   }
 }
 
@@ -222,16 +200,5 @@ resource "azurerm_monitor_diagnostic_setting" "function_app_storage" {
 
   enabled_log {
     category_group = "Audit"
-  }
-
-  # The below metrics are kept in to avoid a diff in the Terraform Plan output
-  metric {
-    category = "Capacity"
-    enabled  = false
-  }
-
-  metric {
-    category = "Transaction"
-    enabled  = false
   }
 }

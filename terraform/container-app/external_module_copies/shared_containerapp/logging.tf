@@ -58,12 +58,11 @@ resource "azurerm_monitor_diagnostic_setting" "event_hub" {
 }
 
 resource "azurerm_eventhub" "container_app" {
-  count               = local.enable_event_hub ? 1 : 0
-  name                = "${local.resource_prefix}containerapp"
-  namespace_name      = azurerm_eventhub_namespace.container_app[0].name
-  resource_group_name = local.resource_group.name
-  partition_count     = 2
-  message_retention   = 7
+  count             = local.enable_event_hub ? 1 : 0
+  name              = "${local.resource_prefix}containerapp"
+  namespace_id      = azurerm_eventhub_namespace.container_app[0].id
+  partition_count   = 2
+  message_retention = 7
 }
 
 resource "azurerm_eventhub_consumer_group" "logstash" {

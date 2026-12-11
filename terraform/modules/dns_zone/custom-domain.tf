@@ -8,8 +8,8 @@ resource "azurerm_cdn_frontdoor_custom_domain" "custom_domain" {
   host_name = var.primary_fqdn
 
   tls {
-    certificate_type    = "ManagedCertificate"
-    minimum_tls_version = "TLS12"
+    certificate_type = "ManagedCertificate"
+    minimum_version  = "TLS12"
   }
 }
 

@@ -36,7 +36,14 @@ resource "azurerm_subnet" "container_apps_infra_subnet" {
   virtual_network_name = local.virtual_network.name
   resource_group_name  = local.resource_group.name
   address_prefixes     = [local.container_apps_infra_subnet_cidr]
-  service_endpoints    = local.container_apps_infra_subnet_service_endpoints
+
+  dynamic "service_endpoint" {
+    for_each = toset(local.container_apps_infra_subnet_service_endpoints)
+
+    content {
+      service = service_endpoint.value
+    }
+  }
 
   delegation {
     name = "AzureContainerAppEnvironments"
@@ -146,19 +153,17 @@ resource "azurerm_private_dns_zone" "container_app_environment" {
 resource "azurerm_private_dns_zone_virtual_network_link" "container_app_environment_agw_link" {
   count = local.restrict_container_apps_to_agw_inbound_only && local.container_apps_allow_agw_resource.vnet_name != "" ? 1 : 0
 
-  name                  = "${local.resource_prefix}containerappsprivatelink"
-  resource_group_name   = local.resource_group.name
-  private_dns_zone_name = azurerm_private_dns_zone.container_app_environment[0].name
-  virtual_network_id    = data.azurerm_virtual_network.existing_agw_vnet[0].id
-  tags                  = local.tags
+  name                = "${local.resource_prefix}containerappsprivatelink"
+  private_dns_zone_id = azurerm_private_dns_zone.container_app_environment[0].id
+  virtual_network_id  = data.azurerm_virtual_network.existing_agw_vnet[0].id
+  tags                = local.tags
 }
 
 resource "azurerm_private_dns_a_record" "container_app_environment_root" {
   count = local.restrict_container_apps_to_agw_inbound_only && local.container_apps_allow_agw_resource.vnet_name != "" ? 1 : 0
 
   name                = "@"
-  zone_name           = azurerm_private_dns_zone.container_app_environment[0].name
-  resource_group_name = local.resource_group.name
+  private_dns_zone_id = azurerm_private_dns_zone.container_app_environment[0].id
   ttl                 = 300
   records             = [local.container_app_environment.static_ip_address]
 }
@@ -167,8 +172,7 @@ resource "azurerm_private_dns_a_record" "container_app_environment_wildcard" {
   count = local.restrict_container_apps_to_agw_inbound_only && local.container_apps_allow_agw_resource.vnet_name != "" ? 1 : 0
 
   name                = "*"
-  zone_name           = azurerm_private_dns_zone.container_app_environment[0].name
-  resource_group_name = local.resource_group.name
+  private_dns_zone_id = azurerm_private_dns_zone.container_app_environment[0].id
   ttl                 = 300
   records             = [local.container_app_environment.static_ip_address]
 }
@@ -278,19 +282,17 @@ resource "azurerm_private_dns_zone" "mssql_private_link" {
 resource "azurerm_private_dns_zone_virtual_network_link" "mssql_private_link" {
   count = local.enable_private_endpoint_mssql ? 1 : 0
 
-  name                  = "${local.resource_prefix}mssqlprivatelink"
-  resource_group_name   = local.resource_group.name
-  private_dns_zone_name = azurerm_private_dns_zone.mssql_private_link[0].name
-  virtual_network_id    = local.virtual_network.id
-  tags                  = local.tags
+  name                = "${local.resource_prefix}mssqlprivatelink"
+  private_dns_zone_id = azurerm_private_dns_zone.mssql_private_link[0].id
+  virtual_network_id  = local.virtual_network.id
+  tags                = local.tags
 }
 
 resource "azurerm_private_dns_a_record" "mssql_private_endpoint" {
   count = local.enable_private_endpoint_mssql ? 1 : 0
 
   name                = "@"
-  zone_name           = azurerm_private_dns_zone.mssql_private_link[0].name
-  resource_group_name = local.resource_group.name
+  private_dns_zone_id = azurerm_private_dns_zone.mssql_private_link[0].id
   ttl                 = 300
   records             = [azurerm_private_endpoint.default["mssql"].private_service_connection[0].private_ip_address]
   tags                = local.tags
@@ -367,19 +369,17 @@ resource "azurerm_private_dns_zone" "redis_cache_private_link" {
 resource "azurerm_private_dns_zone_virtual_network_link" "redis_cache_private_link" {
   count = local.enable_private_endpoint_redis ? 1 : 0
 
-  name                  = "${local.resource_prefix}rediscacheprivatelink"
-  resource_group_name   = local.resource_group.name
-  private_dns_zone_name = azurerm_private_dns_zone.redis_cache_private_link[0].name
-  virtual_network_id    = local.virtual_network.id
-  tags                  = local.tags
+  name                = "${local.resource_prefix}rediscacheprivatelink"
+  private_dns_zone_id = azurerm_private_dns_zone.redis_cache_private_link[0].id
+  virtual_network_id  = local.virtual_network.id
+  tags                = local.tags
 }
 
 resource "azurerm_private_dns_a_record" "redis_cache_private_endpoint" {
   count = local.enable_private_endpoint_redis ? 1 : 0
 
   name                = "@"
-  zone_name           = azurerm_private_dns_zone.redis_cache_private_link[0].name
-  resource_group_name = local.resource_group.name
+  private_dns_zone_id = azurerm_private_dns_zone.redis_cache_private_link[0].id
   ttl                 = 300
   records             = [azurerm_private_endpoint.default["rediscache"].private_service_connection[0].private_ip_address]
   tags                = local.tags
@@ -460,19 +460,17 @@ resource "azurerm_private_dns_zone" "registry_private_link" {
 resource "azurerm_private_dns_zone_virtual_network_link" "registry_private_link" {
   count = local.enable_private_endpoint_registry ? 1 : 0
 
-  name                  = "${local.resource_prefix}registryprivatelink"
-  resource_group_name   = local.resource_group.name
-  private_dns_zone_name = azurerm_private_dns_zone.registry_private_link[0].name
-  virtual_network_id    = local.virtual_network.id
-  tags                  = local.tags
+  name                = "${local.resource_prefix}registryprivatelink"
+  private_dns_zone_id = azurerm_private_dns_zone.registry_private_link[0].id
+  virtual_network_id  = local.virtual_network.id
+  tags                = local.tags
 }
 
 resource "azurerm_private_dns_a_record" "registry_private_link" {
   count = local.enable_private_endpoint_registry ? 1 : 0
 
   name                = "@"
-  zone_name           = azurerm_private_dns_zone.registry_private_link[0].name
-  resource_group_name = local.resource_group.name
+  private_dns_zone_id = azurerm_private_dns_zone.registry_private_link[0].id
   ttl                 = 300
   records             = [azurerm_private_endpoint.default["registry"].private_service_connection[0].private_ip_address]
   tags                = local.tags
@@ -550,19 +548,17 @@ resource "azurerm_private_dns_zone" "storage_private_link_blob" {
 resource "azurerm_private_dns_zone_virtual_network_link" "storage_private_link_blob" {
   count = local.enable_private_endpoint_storage && local.enable_container_app_blob_storage ? 1 : 0
 
-  name                  = "${local.resource_prefix}storageprivatelinkblob"
-  resource_group_name   = local.resource_group.name
-  private_dns_zone_name = azurerm_private_dns_zone.storage_private_link_blob[0].name
-  virtual_network_id    = local.virtual_network.id
-  tags                  = local.tags
+  name                = "${local.resource_prefix}storageprivatelinkblob"
+  private_dns_zone_id = azurerm_private_dns_zone.storage_private_link_blob[0].id
+  virtual_network_id  = local.virtual_network.id
+  tags                = local.tags
 }
 
 resource "azurerm_private_dns_a_record" "storage_private_link_blob" {
   count = local.enable_private_endpoint_storage && local.enable_container_app_blob_storage ? 1 : 0
 
   name                = "@"
-  zone_name           = azurerm_private_dns_zone.storage_private_link_blob[0].name
-  resource_group_name = local.resource_group.name
+  private_dns_zone_id = azurerm_private_dns_zone.storage_private_link_blob[0].id
   ttl                 = 300
   records             = [azurerm_private_endpoint.default["blob"].private_service_connection[0].private_ip_address]
   tags                = local.tags
@@ -581,19 +577,17 @@ resource "azurerm_private_dns_zone" "storage_private_link_file" {
 resource "azurerm_private_dns_zone_virtual_network_link" "storage_private_link_file" {
   count = local.enable_private_endpoint_storage && local.enable_container_app_file_share ? 1 : 0
 
-  name                  = "${local.resource_prefix}storageprivatelinkfile"
-  resource_group_name   = local.resource_group.name
-  private_dns_zone_name = azurerm_private_dns_zone.storage_private_link_file[0].name
-  virtual_network_id    = local.virtual_network.id
-  tags                  = local.tags
+  name                = "${local.resource_prefix}storageprivatelinkfile"
+  private_dns_zone_id = azurerm_private_dns_zone.storage_private_link_file[0].id
+  virtual_network_id  = local.virtual_network.id
+  tags                = local.tags
 }
 
 resource "azurerm_private_dns_a_record" "storage_private_link_file" {
   count = local.enable_private_endpoint_storage && local.enable_container_app_file_share ? 1 : 0
 
   name                = "@"
-  zone_name           = azurerm_private_dns_zone.storage_private_link_file[0].name
-  resource_group_name = local.resource_group.name
+  private_dns_zone_id = azurerm_private_dns_zone.storage_private_link_file[0].id
   ttl                 = 300
   records             = [azurerm_private_endpoint.default["file"].private_service_connection[0].private_ip_address]
   tags                = local.tags
@@ -670,19 +664,17 @@ resource "azurerm_private_dns_zone" "app_configuration_private_link" {
 resource "azurerm_private_dns_zone_virtual_network_link" "app_configuration_private_link" {
   count = local.enable_private_endpoint_app_configuration ? 1 : 0
 
-  name                  = "${local.resource_prefix}appconfigprivatelink"
-  resource_group_name   = local.resource_group.name
-  private_dns_zone_name = azurerm_private_dns_zone.app_configuration_private_link[0].name
-  virtual_network_id    = local.virtual_network.id
-  tags                  = local.tags
+  name                = "${local.resource_prefix}appconfigprivatelink"
+  private_dns_zone_id = azurerm_private_dns_zone.app_configuration_private_link[0].id
+  virtual_network_id  = local.virtual_network.id
+  tags                = local.tags
 }
 
 resource "azurerm_private_dns_a_record" "app_configuration_private_link" {
   count = local.enable_private_endpoint_app_configuration ? 1 : 0
 
   name                = "@"
-  zone_name           = azurerm_private_dns_zone.app_configuration_private_link[0].name
-  resource_group_name = local.resource_group.name
+  private_dns_zone_id = azurerm_private_dns_zone.app_configuration_private_link[0].id
   ttl                 = 300
   records             = [azurerm_private_endpoint.default["appconfig"].private_service_connection[0].private_ip_address]
   tags                = local.tags
