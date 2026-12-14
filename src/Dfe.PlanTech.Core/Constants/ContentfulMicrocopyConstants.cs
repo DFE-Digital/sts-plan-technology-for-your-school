@@ -128,6 +128,7 @@ public static class ContentfulMicrocopyConstants
     public const string GroupsSelectSelfAssessmentBackLink = "msmSelectAssessmentBackLink";
 
     public const string GroupsSelectViewRecommendations = "mssSelectViewRecommendations";
+    public const string GroupsSelectTrackProgress = "mssSelectTrackProgress";
 
     public const string GroupsSelectSchoolRecsHeader = "mssGroupsSelectSchoolRecsHeader";
     public const string GroupsSelectSelectSelfAssessmentAllSubmitted =
@@ -233,6 +234,8 @@ public static class ContentfulMicrocopyConstants
     private const string GroupsSelectStatusContinueFallback = "Update Status";
 
     private const string GroupsSelectViewRecommendationsFallback = "Your schools";
+    private const string GroupsSelectTrackProgressFallback =
+        "Select a school to track their progress towards meeting the core standards.";
     private const string GroupsSelectSelectSelfAssessmentAllSubmittedFallback =
         "All self-assessments submitted";
 
@@ -353,6 +356,7 @@ public static class ContentfulMicrocopyConstants
             GroupsSelectSchoolsToAssessConflictErrorFallback
         },
         { GroupsSelectViewRecommendations, GroupsSelectViewRecommendationsFallback },
+        { GroupsSelectTrackProgress, GroupsSelectTrackProgressFallback },
         { GroupsSelectSchoolRecsHeader, GroupsSelectSchoolRecsHeaderFallback },
         {
             GroupsSelectSelectSelfAssessmentAllSubmitted,
