@@ -13,10 +13,10 @@ public class SubmissionService(
     ISubmissionWorkflow submissionWorkflow
 ) : ISubmissionService
 {
-    private readonly IRecommendationWorkflow _recommendationWorkflow =
-        recommendationWorkflow ?? throw new ArgumentNullException(nameof(recommendationWorkflow));
-    private readonly ISubmissionWorkflow _submissionWorkflow =
-        submissionWorkflow ?? throw new ArgumentNullException(nameof(submissionWorkflow));
+    private readonly IRecommendationWorkflow _recommendationWorkflow = recommendationWorkflow
+        ?? throw new ArgumentNullException(nameof(recommendationWorkflow));
+    private readonly ISubmissionWorkflow _submissionWorkflow = submissionWorkflow
+        ?? throw new ArgumentNullException(nameof(submissionWorkflow));
 
     public async Task<SqlSubmissionDto> RemovePreviousSubmissionsAndCloneMostRecentCompletedAsync(
         int establishmentId,
@@ -174,7 +174,7 @@ public class SubmissionService(
         );
     }
 
-    public Task ConfirmCheckAnswersAndCreateRecommendationHistoriesAsync(
+    public async Task ConfirmCheckAnswersAndCreateRecommendationHistoriesAsync(
         int establishmentId,
         int? matEstablishmentId,
         int submissionId,
@@ -182,7 +182,9 @@ public class SubmissionService(
         QuestionnaireSectionEntry section
     )
     {
-        return _submissionWorkflow.ConfirmCheckAnswersAndCreateRecommendationHistoriesAsync(
+        await _recommendationWorkflow.UpdateRecommendationsForSectionAsync(section);
+
+        await _submissionWorkflow.ConfirmCheckAnswersAndCreateRecommendationHistoriesAsync(
             establishmentId,
             matEstablishmentId,
             submissionId,

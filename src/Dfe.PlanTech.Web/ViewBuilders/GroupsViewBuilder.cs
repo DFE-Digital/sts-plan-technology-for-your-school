@@ -183,13 +183,10 @@ public class GroupsViewBuilder(
                 $"Could not find recommendation for slug {recommendationSlug}"
             );
 
-        var dbRecommendation =
-            await _recommendationService.GetRecommendationsByContentfulReferencesAsync([
-                recommendationChunk.Id,
-            ]);
-
-        var recommendation = dbRecommendation.OrderByDescending(r => r.Id).FirstOrDefault()
-            ?? throw new ArgumentException("Could not find recommendation");
+        var recommendation =
+            await _recommendationService.GetLatestRecommendationByContentfulReferenceAsync(
+                recommendationChunk.Id
+            ) ?? throw new ArgumentException("Could not find recommendation");
 
         var latestEstRecHistory =
             await _groupService.GetLatestGroupEstablishmentRecommendationHistoryByRecommendationId(

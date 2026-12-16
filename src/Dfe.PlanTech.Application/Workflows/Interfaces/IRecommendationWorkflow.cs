@@ -1,3 +1,4 @@
+using Dfe.PlanTech.Core.Contentful.Models;
 using Dfe.PlanTech.Core.DataTransferObjects.Sql;
 using Dfe.PlanTech.Core.Enums;
 
@@ -32,8 +33,10 @@ public interface IRecommendationWorkflow
         string recommendationContentfulReference
     );
 
-    Task<IEnumerable<SqlRecommendationDto>> GetRecommendationsByContentfulReferencesAsync(
-        IEnumerable<string> recommendationContentfulReferences
+    Task<SqlRecommendationDto?> GetLatestRecommendationByContentfulReferenceAsync(string reference);
+
+    Task<List<SqlRecommendationDto>> GetLatestRecommendationsByContentfulReferencesAsync(
+        IEnumerable<string> references
     );
 
     Task UpdateEstablishmentsRecommendationStatusAsync(
@@ -45,4 +48,6 @@ public interface IRecommendationWorkflow
         int? matEstablishmentId = null,
         int? responseId = null
     );
+
+    Task UpdateRecommendationsForSectionAsync(QuestionnaireSectionEntry section);
 }

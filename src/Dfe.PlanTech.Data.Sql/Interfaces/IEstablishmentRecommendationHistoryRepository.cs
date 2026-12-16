@@ -1,3 +1,4 @@
+using Dfe.PlanTech.Core.Contentful.Models;
 using Dfe.PlanTech.Core.Enums;
 using Dfe.PlanTech.Data.Sql.Entities;
 
@@ -25,7 +26,8 @@ public interface IEstablishmentRecommendationHistoryRepository
         int establishmentId,
         int? matEstablishmentId,
         int userId,
-        IEnumerable<RecommendationEntity> recommendations,
+        IEnumerable<RecommendationChunkEntry> recommendations,
+        IDictionary<string, int> recommendationRefsToRecommendationIds,
         IDictionary<string, int> recommendationRefsToResponseIds,
         IDictionary<string, RecommendationStatus> answerStatuses
     );

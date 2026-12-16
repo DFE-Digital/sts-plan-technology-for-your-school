@@ -1,4 +1,5 @@
 using Dfe.PlanTech.Application.Workflows.Interfaces;
+using Dfe.PlanTech.Core.Contentful.Models;
 using Dfe.PlanTech.Core.DataTransferObjects.Sql;
 using Dfe.PlanTech.Core.Enums;
 using Dfe.PlanTech.Data.Sql.Entities;
@@ -8,29 +9,38 @@ namespace Dfe.PlanTech.Application.Workflows;
 
 public class RecommendationWorkflow(
     IEstablishmentRecommendationHistoryRepository establishmentRecommendationHistoryRepository,
+    IQuestionRepository questionRepository,
     IRecommendationRepository recommendationRepository,
     IStoredProcedureRepository storedProcedureRepository
 ) : IRecommendationWorkflow
 {
+    private readonly IEstablishmentRecommendationHistoryRepository _establishmentRecommendationHistoryRepository =
+        establishmentRecommendationHistoryRepository
+        ?? throw new ArgumentNullException(nameof(establishmentRecommendationHistoryRepository));
+    private readonly IQuestionRepository _questionRepository = questionRepository
+        ?? throw new ArgumentNullException(nameof(questionRepository));
+    private readonly IRecommendationRepository _recommendationRepository = recommendationRepository
+        ?? throw new ArgumentNullException(nameof(recommendationRepository));
+    private readonly IStoredProcedureRepository _storedProcedureRepository =
+        storedProcedureRepository
+        ?? throw new ArgumentNullException(nameof(storedProcedureRepository));
+
     public async Task<SqlEstablishmentRecommendationHistoryDto?> GetLatestRecommendationStatusAsync(
         string recommendationContentfulReference,
         int establishmentId
     )
     {
-        var recommendations =
-            await recommendationRepository.GetRecommendationsByContentfulReferencesAsync([
-                recommendationContentfulReference,
-            ]);
-        var recommendation = recommendations
-            ?.OrderByDescending(r => r.DateCreated)
-            .FirstOrDefault();
+        var recommendation =
+            await _recommendationRepository.GetLatestRecommendationByContentfulReferenceAsync(
+                recommendationContentfulReference
+            );
         if (recommendation == null)
         {
             return null;
         }
 
         var latestHistoryForRecommendation =
-            await establishmentRecommendationHistoryRepository.GetLatestRecommendationHistoryAsync(
+            await _establishmentRecommendationHistoryRepository.GetLatestRecommendationHistoryAsync(
                 establishmentId,
                 recommendation.Id
             );
@@ -42,18 +52,17 @@ public class RecommendationWorkflow(
         IEnumerable<SqlEstablishmentRecommendationHistoryDto>
     > GetRecommendationHistoryAsync(string recommendationContentfulReference, int establishmentId)
     {
-        var recommendations =
-            await recommendationRepository.GetRecommendationsByContentfulReferencesAsync([
-                recommendationContentfulReference,
-            ]);
-        var recommendation = recommendations.OrderByDescending(r => r.DateCreated).FirstOrDefault();
+        var recommendation =
+            await _recommendationRepository.GetLatestRecommendationByContentfulReferenceAsync(
+                recommendationContentfulReference
+            );
         if (recommendation == null)
         {
             return [];
         }
 
         var latestHistoryForRecommendation =
-            await establishmentRecommendationHistoryRepository.GetRecommendationHistoryByEstablishmentIdAndRecommendationIdAsync(
+            await _establishmentRecommendationHistoryRepository.GetRecommendationHistoryByEstablishmentIdAndRecommendationIdAsync(
                 establishmentId,
                 recommendation.Id
             );
@@ -66,7 +75,7 @@ public class RecommendationWorkflow(
     > GetLatestRecommendationStatusesByEstablishmentIdAsync(int establishmentId)
     {
         var recommendationHistoryEntities =
-            await establishmentRecommendationHistoryRepository.GetRecommendationHistoryByEstablishmentIdAsync(
+            await _establishmentRecommendationHistoryRepository.GetRecommendationHistoryByEstablishmentIdAsync(
                 establishmentId
             );
 
@@ -88,12 +97,10 @@ public class RecommendationWorkflow(
     )
     {
         // Get the recommendation by ContentfulRef to get its ID
-        var recommendations =
-            await recommendationRepository.GetRecommendationsByContentfulReferencesAsync([
-                recommendationContentfulReference,
-            ]);
-
-        var recommendation = recommendations.OrderByDescending(r => r.DateCreated).FirstOrDefault()
+        var recommendation =
+            await _recommendationRepository.GetLatestRecommendationByContentfulReferenceAsync(
+                recommendationContentfulReference
+            )
             ?? throw new InvalidOperationException(
                 $"Recommendation with ContentfulRef '{recommendationContentfulReference}' not found"
             );
@@ -105,7 +112,7 @@ public class RecommendationWorkflow(
         );
         var previousStatus = currentStatus?.NewStatus;
 
-        await establishmentRecommendationHistoryRepository.UpdateRecommendationStatusAsync(
+        await _establishmentRecommendationHistoryRepository.UpdateRecommendationStatusAsync(
             establishmentId,
             recommendation.Id,
             userId,
@@ -134,19 +141,17 @@ public class RecommendationWorkflow(
         }
 
         // Get the recommendation once
-        var recommendations =
-            await recommendationRepository.GetRecommendationsByContentfulReferencesAsync([
-                recommendationContentfulReference,
-            ]);
-
-        var recommendation = recommendations.OrderByDescending(r => r.DateCreated).FirstOrDefault()
+        var recommendation =
+            await _recommendationRepository.GetLatestRecommendationByContentfulReferenceAsync(
+                recommendationContentfulReference
+            )
             ?? throw new InvalidOperationException(
                 $"Recommendation with ContentfulRef '{recommendationContentfulReference}' not found"
             );
 
         // Get the latest recommendation history for all establishments in one query
         var latestHistories =
-            await establishmentRecommendationHistoryRepository.GetLatestRecommendationHistoriesAsync(
+            await _establishmentRecommendationHistoryRepository.GetLatestRecommendationHistoriesAsync(
                 distinctEstablishmentIds,
                 recommendation.Id
             );
@@ -178,7 +183,7 @@ public class RecommendationWorkflow(
             .ToList();
 
         // AddRange + single SaveChanges
-        await establishmentRecommendationHistoryRepository.CreateRecommendationHistoriesAsync(
+        await _establishmentRecommendationHistoryRepository.CreateRecommendationHistoriesAsync(
             histories
         );
     }
@@ -189,7 +194,7 @@ public class RecommendationWorkflow(
     )
     {
         var firstActivity =
-            await storedProcedureRepository.GetFirstActivityForEstablishmentRecommendationAsync(
+            await _storedProcedureRepository.GetFirstActivityForEstablishmentRecommendationAsync(
                 establishmentId,
                 recommendationContentfulReference
             );
@@ -197,16 +202,64 @@ public class RecommendationWorkflow(
         return firstActivity?.AsDto();
     }
 
-    public async Task<
-        IEnumerable<SqlRecommendationDto>
-    > GetRecommendationsByContentfulReferencesAsync(
-        IEnumerable<string> recommendationContentfulReferences
+    public async Task<SqlRecommendationDto?> GetLatestRecommendationByContentfulReferenceAsync(
+        string reference
     )
     {
-        var recommendations =
-            await recommendationRepository.GetRecommendationsByContentfulReferencesAsync(
-                recommendationContentfulReferences
+        var recommendation =
+            await _recommendationRepository.GetLatestRecommendationByContentfulReferenceAsync(
+                reference
             );
-        return recommendations.Select(r => r.AsDto());
+
+        return recommendation?.AsDto();
+    }
+
+    public async Task<
+        List<SqlRecommendationDto>
+    > GetLatestRecommendationsByContentfulReferencesAsync(IEnumerable<string> references)
+    {
+        var recommendations =
+            await _recommendationRepository.GetLatestRecommendationsByContentfulReferencesAsync(
+                references
+            );
+
+        return recommendations.Select(r => r.AsDto()).ToList();
+    }
+
+    public async Task UpdateRecommendationsForSectionAsync(QuestionnaireSectionEntry section)
+    {
+        var coreRecommendations = section.CoreRecommendations;
+
+        var questionRefs = coreRecommendations.Select(cr => cr.Question.Id);
+        var questionDtos = await _questionRepository.GetLatestQuestionsByContentfulReferencesAsync(
+            questionRefs
+        );
+
+        var recommendationEntryQuestionDtoMap = coreRecommendations.ToDictionary(
+            cr => cr.Id,
+            cr => questionDtos.Single(q => string.Equals(q.ContentfulRef, cr.Question.Id))
+        );
+
+        var recommendationRefs = coreRecommendations.Select(cr => cr.Id);
+        var recommendationDtos =
+            await _recommendationRepository.GetLatestRecommendationsByContentfulReferencesAsync(
+                recommendationRefs
+            );
+
+        var recommendationsToUpdate = new List<SqlRecommendationDto>();
+        foreach (var coreRecommendation in coreRecommendations)
+        {
+            recommendationsToUpdate.Add(
+                new SqlRecommendationDto
+                {
+                    ContentfulSysId = coreRecommendation.Id,
+                    RecommendationText = coreRecommendation.Header,
+                    QuestionId = recommendationEntryQuestionDtoMap[coreRecommendation.Id].Id,
+                    QuestionContentfulRef = coreRecommendation.Question.Id,
+                }
+            );
+        }
+
+        await _recommendationRepository.UpsertRecommendationsAsync(recommendationsToUpdate);
     }
 }

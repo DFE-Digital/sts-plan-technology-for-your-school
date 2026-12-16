@@ -805,7 +805,8 @@ public class SubmissionWorkflowTests
                 Arg.Any<int>(),
                 Arg.Any<int?>(),
                 Arg.Any<int>(),
-                Arg.Any<IEnumerable<RecommendationEntity>>(),
+                Arg.Any<IEnumerable<RecommendationChunkEntry>>(),
+                Arg.Any<IDictionary<string, int>>(),
                 Arg.Any<IDictionary<string, int>>(),
                 Arg.Any<IDictionary<string, RecommendationStatus>>()
             )
@@ -859,7 +860,8 @@ public class SubmissionWorkflowTests
                 establishment.Id,
                 matEstablishmentId,
                 userId,
-                Arg.Any<List<RecommendationEntity>>(),
+                Arg.Any<IEnumerable<RecommendationChunkEntry>>(),
+                Arg.Any<Dictionary<string, int>>(),
                 Arg.Any<Dictionary<string, int>>(),
                 Arg.Any<Dictionary<string, RecommendationStatus>>()
             );

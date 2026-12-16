@@ -11,6 +11,9 @@ public class RecommendationWorkflowTests
     private readonly IEstablishmentRecommendationHistoryRepository _establishmentRecommendationHistoryRepository =
         Substitute.For<IEstablishmentRecommendationHistoryRepository>();
 
+    private readonly IQuestionRepository _questionRepository =
+        Substitute.For<IQuestionRepository>();
+
     private readonly IRecommendationRepository _recommendationRepository =
         Substitute.For<IRecommendationRepository>();
 
@@ -20,6 +23,7 @@ public class RecommendationWorkflowTests
     private RecommendationWorkflow CreateServiceUnderTest() =>
         new(
             _establishmentRecommendationHistoryRepository,
+            _questionRepository,
             _recommendationRepository,
             _storedProcedureRepository
         );
@@ -275,7 +279,7 @@ public class RecommendationWorkflowTests
                 RecommendationText = "Test Recommendation",
                 QuestionId = 1,
             },
-        };
+        }.ToList();
 
         var historyEntity = new EstablishmentRecommendationHistoryEntity
         {
@@ -290,7 +294,7 @@ public class RecommendationWorkflowTests
         };
 
         _recommendationRepository
-            .GetRecommendationsByContentfulReferencesAsync(
+            .GetLatestRecommendationsByContentfulReferencesAsync(
                 Arg.Is<IEnumerable<string>>(refs =>
                     refs.Contains(recommendationContentfulReference)
                 )
@@ -327,10 +331,10 @@ public class RecommendationWorkflowTests
         var establishmentId = 123;
 
         _recommendationRepository
-            .GetRecommendationsByContentfulReferencesAsync(
+            .GetLatestRecommendationsByContentfulReferencesAsync(
                 new[] { recommendationContentfulReference }
             )
-            .Returns(new RecommendationEntity[0]);
+            .Returns(new List<RecommendationEntity>());
 
         var workflow = CreateServiceUnderTest();
 
@@ -360,10 +364,10 @@ public class RecommendationWorkflowTests
                 RecommendationText = "Test Recommendation",
                 QuestionId = 1,
             },
-        };
+        }.ToList();
 
         _recommendationRepository
-            .GetRecommendationsByContentfulReferencesAsync(
+            .GetLatestRecommendationsByContentfulReferencesAsync(
                 new[] { recommendationContentfulReference }
             )
             .Returns(recommendations);
@@ -391,7 +395,7 @@ public class RecommendationWorkflowTests
         var establishmentId = 123;
 
         _recommendationRepository
-            .GetRecommendationsByContentfulReferencesAsync(
+            .GetLatestRecommendationsByContentfulReferencesAsync(
                 new[] { recommendationContentfulReference }
             )
             .Returns([]);
@@ -455,7 +459,7 @@ public class RecommendationWorkflowTests
         };
 
         _recommendationRepository
-            .GetRecommendationsByContentfulReferencesAsync(
+            .GetLatestRecommendationsByContentfulReferencesAsync(
                 Arg.Is<IEnumerable<string>>(refs =>
                     refs.Contains(recommendationContentfulReference)
                 )
@@ -498,7 +502,7 @@ public class RecommendationWorkflowTests
                 RecommendationText = "Test Recommendation",
                 QuestionId = 1,
             },
-        };
+        }.ToList();
 
         var currentHistoryEntity = new EstablishmentRecommendationHistoryEntity
         {
@@ -511,7 +515,7 @@ public class RecommendationWorkflowTests
         };
 
         _recommendationRepository
-            .GetRecommendationsByContentfulReferencesAsync(
+            .GetLatestRecommendationsByContentfulReferencesAsync(
                 Arg.Is<IEnumerable<string>>(refs =>
                     refs.Contains(recommendationContentfulReference)
                 )
@@ -565,10 +569,10 @@ public class RecommendationWorkflowTests
                 RecommendationText = "Test Recommendation",
                 QuestionId = 1,
             },
-        };
+        }.ToList();
 
         _recommendationRepository
-            .GetRecommendationsByContentfulReferencesAsync(
+            .GetLatestRecommendationsByContentfulReferencesAsync(
                 Arg.Is<IEnumerable<string>>(refs =>
                     refs.Contains(recommendationContentfulReference)
                 )
@@ -612,7 +616,9 @@ public class RecommendationWorkflowTests
         var newStatus = RecommendationStatus.Complete;
 
         _recommendationRepository
-            .GetRecommendationsByContentfulReferencesAsync([recommendationContentfulReference])
+            .GetLatestRecommendationsByContentfulReferencesAsync([
+                recommendationContentfulReference,
+            ])
             .Returns([]);
 
         var workflow = CreateServiceUnderTest();
@@ -651,10 +657,10 @@ public class RecommendationWorkflowTests
                 RecommendationText = "Test Recommendation",
                 QuestionId = 1,
             },
-        };
+        }.ToList();
 
         _recommendationRepository
-            .GetRecommendationsByContentfulReferencesAsync(
+            .GetLatestRecommendationsByContentfulReferencesAsync(
                 Arg.Is<IEnumerable<string>>(refs =>
                     refs.Contains(recommendationContentfulReference)
                 )
@@ -711,16 +717,16 @@ public class RecommendationWorkflowTests
                 RecommendationText = "Recommendation Two",
                 QuestionId = 20,
             },
-        };
+        }.ToList();
 
         _recommendationRepository
-            .GetRecommendationsByContentfulReferencesAsync(recommendationContentfulReferences)
+            .GetLatestRecommendationsByContentfulReferencesAsync(recommendationContentfulReferences)
             .Returns(recommendations);
 
         var workflow = CreateServiceUnderTest();
 
         // Act
-        var result = await workflow.GetRecommendationsByContentfulReferencesAsync(
+        var result = await workflow.GetLatestRecommendationsByContentfulReferencesAsync(
             recommendationContentfulReferences
         );
 
@@ -745,7 +751,7 @@ public class RecommendationWorkflowTests
 
         await _recommendationRepository
             .Received(1)
-            .GetRecommendationsByContentfulReferencesAsync(
+            .GetLatestRecommendationsByContentfulReferencesAsync(
                 Arg.Is<IEnumerable<string>>(references =>
                     references.SequenceEqual(recommendationContentfulReferences)
                 )
@@ -759,13 +765,13 @@ public class RecommendationWorkflowTests
         var recommendationContentfulReferences = new[] { "rec-001", "rec-002" };
 
         _recommendationRepository
-            .GetRecommendationsByContentfulReferencesAsync(recommendationContentfulReferences)
+            .GetLatestRecommendationsByContentfulReferencesAsync(recommendationContentfulReferences)
             .Returns([]);
 
         var workflow = CreateServiceUnderTest();
 
         // Act
-        var result = await workflow.GetRecommendationsByContentfulReferencesAsync(
+        var result = await workflow.GetLatestRecommendationsByContentfulReferencesAsync(
             recommendationContentfulReferences
         );
 
@@ -774,7 +780,7 @@ public class RecommendationWorkflowTests
 
         await _recommendationRepository
             .Received(1)
-            .GetRecommendationsByContentfulReferencesAsync(
+            .GetLatestRecommendationsByContentfulReferencesAsync(
                 Arg.Is<IEnumerable<string>>(references =>
                     references.SequenceEqual(recommendationContentfulReferences)
                 )
