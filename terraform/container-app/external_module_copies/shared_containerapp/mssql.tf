@@ -44,8 +44,8 @@ resource "azurerm_storage_account_network_rules" "mssql_security_storage" {
 resource "azurerm_storage_container" "mssql_security_storage" {
   count = local.enable_mssql_database ? 1 : 0
 
-  name                 = "${local.resource_prefix}-mssqlsec"
-  storage_account_name = azurerm_storage_account.mssql_security_storage[0].name
+  name               = "${local.resource_prefix}-mssqlsec"
+  storage_account_id = azurerm_storage_account.mssql_security_storage[0].id
 }
 
 resource "azurerm_storage_management_policy" "mssql_security_storage" {
@@ -82,17 +82,6 @@ resource "azurerm_monitor_diagnostic_setting" "mssql_security_storage" {
 
   enabled_log {
     category_group = "Audit"
-  }
-
-  # The below metrics are kept in to avoid a diff in the Terraform Plan output
-  metric {
-    category = "Capacity"
-    enabled  = false
-  }
-
-  metric {
-    category = "Transaction"
-    enabled  = false
   }
 }
 
@@ -134,7 +123,7 @@ resource "azurerm_mssql_server_extended_auditing_policy" "default" {
   count = local.enable_mssql_database && local.enable_mssql_extended_auditing_policy ? 1 : 0
 
   server_id                               = azurerm_mssql_server.default[0].id
-  storage_endpoint                        = azurerm_storage_account.mssql_security_storage[0].primary_blob_endpoint
+  blob_storage_endpoint                   = azurerm_storage_account.mssql_security_storage[0].primary_blob_endpoint
   storage_account_access_key              = local.mssql_security_storage_shared_access_key_enabled ? azurerm_storage_account.mssql_security_storage[0].primary_access_key : null
   storage_account_access_key_is_secondary = local.mssql_security_storage_shared_access_key_enabled ? false : null
   retention_in_days                       = 90
@@ -157,9 +146,9 @@ resource "azurerm_mssql_database" "default" {
   maintenance_configuration_name = local.mssql_maintenance_configuration_name != "" ? local.mssql_maintenance_configuration_name : "SQL_Default"
 
   threat_detection_policy {
-    state                = "Enabled"
-    email_account_admins = "Enabled"
-    retention_days       = 90
+    state                        = "Enabled"
+    email_account_admins_enabled = true
+    retention_days               = 90
   }
 
   tags = local.tags
@@ -176,9 +165,9 @@ resource "azurerm_mssql_database" "extra" {
   maintenance_configuration_name = local.mssql_maintenance_configuration_name != "" ? local.mssql_maintenance_configuration_name : "SQL_Default"
 
   threat_detection_policy {
-    state                = "Enabled"
-    email_account_admins = "Enabled"
-    retention_days       = 90
+    state                        = "Enabled"
+    email_account_admins_enabled = true
+    retention_days               = 90
   }
 
   tags = local.tags
@@ -188,7 +177,7 @@ resource "azurerm_mssql_database_extended_auditing_policy" "default" {
   count = local.enable_mssql_database && local.enable_mssql_extended_auditing_policy ? 1 : 0
 
   database_id                             = azurerm_mssql_database.default[0].id
-  storage_endpoint                        = azurerm_storage_account.mssql_security_storage[0].primary_blob_endpoint
+  blob_storage_endpoint                   = azurerm_storage_account.mssql_security_storage[0].primary_blob_endpoint
   storage_account_access_key              = local.mssql_security_storage_shared_access_key_enabled ? azurerm_storage_account.mssql_security_storage[0].primary_access_key : null
   storage_account_access_key_is_secondary = local.mssql_security_storage_shared_access_key_enabled ? false : null
   retention_in_days                       = 90
@@ -206,7 +195,7 @@ resource "azurerm_mssql_database_extended_auditing_policy" "extra" {
   } : {}
 
   database_id                             = azurerm_mssql_database.extra[each.key].id
-  storage_endpoint                        = azurerm_storage_account.mssql_security_storage[0].primary_blob_endpoint
+  blob_storage_endpoint                   = azurerm_storage_account.mssql_security_storage[0].primary_blob_endpoint
   storage_account_access_key              = local.mssql_security_storage_shared_access_key_enabled ? azurerm_storage_account.mssql_security_storage[0].primary_access_key : null
   storage_account_access_key_is_secondary = local.mssql_security_storage_shared_access_key_enabled ? false : null
   retention_in_days                       = 90

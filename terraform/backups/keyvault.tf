@@ -5,7 +5,7 @@ resource "azurerm_key_vault" "backup" {
   resource_group_name = var.backup_resource_group_name
   sku_name            = "standard"
 
-  enable_rbac_authorization  = true
+  rbac_authorization_enabled = true
   purge_protection_enabled   = true
   soft_delete_retention_days = 90
 

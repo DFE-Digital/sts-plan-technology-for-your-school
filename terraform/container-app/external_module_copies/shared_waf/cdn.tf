@@ -69,8 +69,8 @@ resource "azurerm_cdn_frontdoor_custom_domain" "waf" {
   dns_zone_id              = azurerm_dns_zone.waf[each.key].id
 
   tls {
-    certificate_type    = "ManagedCertificate"
-    minimum_tls_version = "TLS12"
+    certificate_type = "ManagedCertificate"
+    minimum_version  = "TLS12"
   }
 }
 
@@ -134,22 +134,21 @@ resource "azurerm_cdn_frontdoor_rule" "redirect" {
   name                      = "redirect${each.key}"
   cdn_frontdoor_rule_set_id = azurerm_cdn_frontdoor_rule_set.redirects[0].id
   order                     = each.key
-  behavior_on_match         = "Continue"
+  behaviour_on_match        = "Continue"
 
   actions {
-    url_redirect_action {
-      redirect_type        = "Moved"
-      redirect_protocol    = "Https"
-      destination_hostname = each.value.to
+    url_redirect {
+      redirect_type         = "Moved"
+      redirect_protocol     = "Https"
+      destination_host_name = each.value.to
     }
   }
 
   conditions {
-    host_name_condition {
-      operator         = "Equal"
-      negate_condition = false
-      match_values     = [each.value.from]
-      transforms       = ["Lowercase", "Trim"]
+    host_name {
+      operator   = "Equal"
+      values     = [each.value.from]
+      transforms = ["Lowercase", "Trim"]
     }
   }
 }
@@ -174,24 +173,24 @@ resource "azurerm_cdn_frontdoor_rule" "url_path_redirect" {
   name                      = "urlredirect${each.key}"
   cdn_frontdoor_rule_set_id = azurerm_cdn_frontdoor_rule_set.url_path_redirects[0].id
   order                     = each.key
-  behavior_on_match         = "Continue"
+  behaviour_on_match        = "Continue"
 
   actions {
-    url_redirect_action {
-      redirect_type        = each.value.redirect_type
-      redirect_protocol    = each.value.redirect_protocol
-      destination_hostname = each.value.destination_hostname
-      destination_path     = each.value.destination_path
-      destination_fragment = each.value.destination_fragment
-      query_string         = each.value.query_string
+    url_redirect {
+      redirect_type         = each.value.redirect_type
+      redirect_protocol     = each.value.redirect_protocol
+      destination_host_name = each.value.destination_hostname
+      destination_path      = each.value.destination_path
+      destination_fragment  = each.value.destination_fragment
+      query_string          = each.value.query_string
     }
   }
 
   conditions {
-    url_path_condition {
-      operator     = each.value.operator
-      match_values = each.value.match_values
-      transforms   = each.value.transforms
+    request_path {
+      operator   = each.value.operator
+      values     = each.value.match_values
+      transforms = each.value.transforms
     }
   }
 }
@@ -211,13 +210,13 @@ resource "azurerm_cdn_frontdoor_rule" "add_response_headers" {
   name                      = replace("addresponseheaders${each.key}", "-", "")
   cdn_frontdoor_rule_set_id = azurerm_cdn_frontdoor_rule_set.global_headers[0].id
   order                     = each.key
-  behavior_on_match         = "Continue"
+  behaviour_on_match        = "Continue"
 
   actions {
-    response_header_action {
-      header_action = "Overwrite"
-      header_name   = each.value.name
-      value         = each.value.value
+    modify_response_header {
+      operator     = "Overwrite"
+      header_name  = each.value.name
+      header_value = each.value.value
     }
   }
 }
@@ -230,12 +229,12 @@ resource "azurerm_cdn_frontdoor_rule" "remove_response_header" {
   name                      = replace("removeresponseheader${each.value}", "-", "")
   cdn_frontdoor_rule_set_id = azurerm_cdn_frontdoor_rule_set.global_headers[0].id
   order                     = index(local.cdn_remove_response_headers, each.value) + length(local.cdn_add_response_headers)
-  behavior_on_match         = "Continue"
+  behaviour_on_match        = "Continue"
 
   actions {
-    response_header_action {
-      header_action = "Delete"
-      header_name   = each.value
+    modify_response_header {
+      operator    = "Delete"
+      header_name = each.value
     }
   }
 }
@@ -257,16 +256,16 @@ resource "azurerm_cdn_frontdoor_rule" "add_origin_response_headers" {
   name                      = "addresponseheaders${replace(each.key, "-", "")}"
   cdn_frontdoor_rule_set_id = azurerm_cdn_frontdoor_rule_set.origin_headers[each.key].id
   order                     = index(keys(local.waf_targets), each.key)
-  behavior_on_match         = "Continue"
+  behaviour_on_match        = "Continue"
 
   actions {
-    dynamic "response_header_action" {
+    dynamic "modify_response_header" {
       for_each = { for index, header in each.value : header.name => header.value }
 
       content {
-        header_action = "Overwrite"
-        header_name   = response_header_action.key
-        value         = response_header_action.value
+        operator     = "Overwrite"
+        header_name  = modify_response_header.key
+        header_value = modify_response_header.value
       }
     }
   }
@@ -282,15 +281,15 @@ resource "azurerm_cdn_frontdoor_rule" "remove_origin_response_headers" {
   name                      = "removeresponseheaders${replace(each.key, "-", "")}"
   cdn_frontdoor_rule_set_id = azurerm_cdn_frontdoor_rule_set.origin_headers[each.key].id
   order                     = index(keys(local.waf_targets), each.key) + length(local.waf_targets)
-  behavior_on_match         = "Continue"
+  behaviour_on_match        = "Continue"
 
   actions {
-    dynamic "response_header_action" {
+    dynamic "modify_response_header" {
       for_each = each.value
 
       content {
-        header_action = "Delete"
-        header_name   = response_header_action.value
+        operator    = "Delete"
+        header_name = modify_response_header.value
       }
     }
   }
@@ -306,16 +305,16 @@ resource "azurerm_cdn_frontdoor_rule" "add_origin_request_headers" {
   name                      = "addrequestheaders${replace(each.key, "-", "")}"
   cdn_frontdoor_rule_set_id = azurerm_cdn_frontdoor_rule_set.origin_headers[each.key].id
   order                     = index(keys(local.waf_targets), each.key)
-  behavior_on_match         = "Continue"
+  behaviour_on_match        = "Continue"
 
   actions {
-    dynamic "request_header_action" {
+    dynamic "modify_request_header" {
       for_each = { for index, header in each.value : header.name => header.value }
 
       content {
-        header_action = "Overwrite"
-        header_name   = request_header_action.key
-        value         = request_header_action.value
+        operator     = "Overwrite"
+        header_name  = modify_request_header.key
+        header_value = modify_request_header.value
       }
     }
   }
@@ -331,15 +330,15 @@ resource "azurerm_cdn_frontdoor_rule" "remove_origin_request_headers" {
   name                      = "removerequestheaders${replace(each.key, "-", "")}"
   cdn_frontdoor_rule_set_id = azurerm_cdn_frontdoor_rule_set.origin_headers[each.key].id
   order                     = index(keys(local.waf_targets), each.key) + length(local.waf_targets)
-  behavior_on_match         = "Continue"
+  behaviour_on_match        = "Continue"
 
   actions {
-    dynamic "request_header_action" {
+    dynamic "modify_request_header" {
       for_each = each.value
 
       content {
-        header_action = "Delete"
-        header_name   = request_header_action.value
+        operator    = "Delete"
+        header_name = modify_request_header.value
       }
     }
   }
