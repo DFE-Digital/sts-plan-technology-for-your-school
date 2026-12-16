@@ -101,6 +101,8 @@ app.UseCookiePolicy(new CookiePolicyOptions { Secure = CookieSecurePolicy.Always
 
 app.UseForwardedHeaders();
 
+app.UseDefaultLandingPage();
+
 app.UseMiddleware<ExploitPathMiddleware>();
 
 // Configure the HTTP request pipeline.

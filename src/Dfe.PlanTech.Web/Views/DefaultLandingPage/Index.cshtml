@@ -1,0 +1,53 @@
+@{
+    Layout = "_GovUkPageTemplate";
+    ViewData["Title"] = "Sorry, the service is unavailable - Plan technology for your school";
+}
+
+@section Head {
+    <meta name="robots" content="noindex">
+    <link rel="stylesheet" href="~/css/application.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/cands-site.css" asp-append-version="true">
+}
+
+@section Header {
+    <header class="govuk-header" role="banner">
+        <div class="govuk-header__container govuk-width-container">
+            <div class="govuk-header__logo">
+                <img src="/assets/images/department-for-education_white.png" alt="Department for Education" class="govuk-header__logotype">
+            </div>
+        </div>
+    </header>
+
+    <section aria-label="Service information" class="govuk-service-navigation">
+        <div class="govuk-width-container">
+            <div class="govuk-service-navigation__container">
+                <span class="govuk-service-navigation__service-name">
+                    <span class="govuk-service-navigation__text">Plan technology for your school</span>
+                </span>
+            </div>
+        </div>
+    </section>
+}
+
+<div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds-from-desktop">
+        <h1 class="govuk-heading-l">Sorry, the service is unavailable</h1>
+        <p class="govuk-body">Plan technology for your school is temporarily unavailable.</p>
+        <p class="govuk-body">Please try again later.</p>
+    </div>
+</div>
+
+@section Footer {
+    <footer class="govuk-footer">
+        <div class="govuk-width-container">
+            <div class="govuk-footer__meta">
+                <div class="govuk-footer__meta-item">
+                    <a class="govuk-footer__link govuk-footer__copyright-logo"
+                       href="https://www.nationalarchives.gov.uk/information-management/re-using-public-sector-information/uk-government-licensing-framework/crown-copyright/">
+                        &copy; Crown copyright
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+}

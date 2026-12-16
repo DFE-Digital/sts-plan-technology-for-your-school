@@ -237,6 +237,31 @@ resource "azurerm_key_vault_key" "data_protection_key" {
   }
 }
 
+#####################################
+# Default landing page bypass token #
+#####################################
+
+resource "random_password" "default_landing_page_bypass_token" {
+  count   = var.add_secrets ? 1 : 0
+  length  = 32
+  special = false
+}
+
+# Read by the app as DefaultLandingPage:BypassToken. Value is generated once; rotate by editing the secret in the vault.
+resource "azurerm_key_vault_secret" "vault_secret_default_landing_page_bypass_token" {
+  count        = var.add_secrets ? 1 : 0
+  key_vault_id = azurerm_key_vault.vault.id
+  name         = "defaultlandingpage--bypasstoken"
+  value        = random_password.default_landing_page_bypass_token[0].result
+
+  lifecycle {
+    ignore_changes = [
+      value,
+      expiration_date
+    ]
+  }
+}
+
 #######
 # API #
 #######

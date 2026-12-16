@@ -57,6 +57,8 @@ locals {
     "Kestrel__Endpoints__Http__Url"       = local.kestrel_endpoint,
     "ASPNETCORE_FORWARDEDHEADERS_ENABLED" = "true",
     "ASPNETCORE_ENVIRONMENT"              = var.container_environment
+    "DefaultLandingPage__Enabled"         = tostring(var.default_landing_page_enabled),
+    "DefaultLandingPage__AllowedIps"      = var.default_landing_page_allowed_ips
   }
 
   container_environment_variables = merge(local.container_environment_variables_default, var.container_environment_variables)

@@ -23,6 +23,10 @@ container_app_http_concurrency = 0
 
 container_environment           = ""
 
+## Default landing page (service unavailable page) - off by default
+default_landing_page_enabled     = false
+default_landing_page_allowed_ips = ""
+
 ### Staging and Production only
 container_environment_variables = {
     "ASPNETCORE_ENVIRONMENT" = ""

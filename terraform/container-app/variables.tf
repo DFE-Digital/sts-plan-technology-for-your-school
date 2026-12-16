@@ -218,6 +218,18 @@ variable "container_environment_variables" {
   default     = {}
 }
 
+variable "default_landing_page_enabled" {
+  description = "Sets DefaultLandingPage__Enabled on the container app. When true, the app serves the static 'service unavailable' page. Defaults to off. The toggle-landing-page workflow can change this at runtime, but the next terraform apply resets it to this value."
+  type        = bool
+  default     = false
+}
+
+variable "default_landing_page_allowed_ips" {
+  description = "Comma separated IPs/CIDR ranges that still see the real site while the default landing page is enabled (DefaultLandingPage__AllowedIps)"
+  type        = string
+  default     = ""
+}
+
 variable "container_app_environment_workload_profile_type" {
   description = "Container app environment type"
   type        = string

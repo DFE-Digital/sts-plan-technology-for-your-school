@@ -1,0 +1,58 @@
+name: Toggle Default Landing Page
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Which environment to change?
+        required: true
+        type: choice
+        options: ['Dev', 'Tst', 'Staging', 'Production']
+        default: 'Dev'
+      enabled:
+        description: Show the default (service unavailable) landing page?
+        required: true
+        type: boolean
+        default: true
+      allowed-ips:
+        description: Optional. Comma separated IPs/CIDR ranges that still see the real site. Leave blank to keep the current value.
+        required: false
+        type: string
+
+jobs:
+  toggle-landing-page:
+    permissions:
+      id-token: write
+      contents: read
+    runs-on: ubuntu-22.04
+    name: Set landing page to ${{ inputs.enabled }} on ${{ inputs.environment }}
+    environment: ${{ inputs.environment }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Azure CLI Login
+        uses: ./.github/actions/azure-login
+        with:
+          az_tenant_id: ${{ secrets.AZ_TENANT_ID }}
+          az_subscription_id: ${{ secrets.AZ_SUBSCRIPTION_ID }}
+          az_client_id: ${{ secrets.AZ_CLIENT_ID }}
+
+      - name: Update landing page settings
+        uses: azure/cli@v2
+        env:
+          ENABLED: ${{ inputs.enabled }}
+          ALLOWED_IPS: ${{ inputs.allowed-ips }}
+        with:
+          azcliversion: 2.73.0
+          inlineScript: |
+            az config set extension.use_dynamic_install=yes_without_prompt
+            settings=("DefaultLandingPage__Enabled=$ENABLED")
+            if [ -n "$ALLOWED_IPS" ]; then settings+=("DefaultLandingPage__AllowedIps=$ALLOWED_IPS"); fi
+            az containerapp update \
+              --name ${{ secrets.AZ_ACA_NAME }} \
+              --resource-group ${{ secrets.AZ_ACA_RESOURCE_GROUP }} \
+              --set-env-vars "${settings[@]}" \
+              --output none
