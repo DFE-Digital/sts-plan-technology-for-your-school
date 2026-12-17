@@ -5,7 +5,7 @@ SET QUOTED_IDENTIFIER ON
 GO
 
 
-CREATE FUNCTION dbo.getContentfulUrl
+CREATE OR ALTER FUNCTION dbo.getContentfulUrl
 (
 	@environment VARCHAR(256),
     @entryRef    VARCHAR(256)
