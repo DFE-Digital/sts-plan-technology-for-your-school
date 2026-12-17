@@ -96,7 +96,8 @@ public class GroupsViewBuilder(
             GroupName = groupName,
             GroupEstablishments = groupSchools,
             BeforeTitleContent = selectASchoolPageContent.BeforeTitleContent ?? [],
-            Title = new ComponentTitleEntry(groupName),
+            Title = selectASchoolPageContent.Title
+                ?? new ComponentTitleEntry(PageTitleConstants.PlanTechnologyForYourSchool),
             Content = content,
             TotalRecommendations = totalRecommendations,
             ProgressRetrievalErrorMessage = string.IsNullOrEmpty(totalRecommendations)
