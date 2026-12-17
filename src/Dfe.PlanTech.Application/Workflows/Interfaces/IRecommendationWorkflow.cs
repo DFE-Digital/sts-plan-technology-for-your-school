@@ -35,10 +35,6 @@ public interface IRecommendationWorkflow
 
     Task<SqlRecommendationDto?> GetLatestRecommendationByContentfulReferenceAsync(string reference);
 
-    Task<List<SqlRecommendationDto>> GetLatestRecommendationsByContentfulReferencesAsync(
-        IEnumerable<string> references
-    );
-
     Task UpdateEstablishmentsRecommendationStatusAsync(
         string recommendationContentfulReference,
         IEnumerable<int> establishmentIds,

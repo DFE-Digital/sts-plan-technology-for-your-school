@@ -214,18 +214,6 @@ public class RecommendationWorkflow(
         return recommendation?.AsDto();
     }
 
-    public async Task<
-        List<SqlRecommendationDto>
-    > GetLatestRecommendationsByContentfulReferencesAsync(IEnumerable<string> references)
-    {
-        var recommendations =
-            await _recommendationRepository.GetLatestRecommendationsByContentfulReferencesAsync(
-                references
-            );
-
-        return recommendations.Select(r => r.AsDto()).ToList();
-    }
-
     public async Task UpdateRecommendationsForSectionAsync(QuestionnaireSectionEntry section)
     {
         var coreRecommendations = section.CoreRecommendations;

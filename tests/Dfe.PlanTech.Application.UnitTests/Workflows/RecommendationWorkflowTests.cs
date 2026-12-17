@@ -270,16 +270,13 @@ public class RecommendationWorkflowTests
         var recommendationContentfulReference = "rec-001";
         var establishmentId = 123;
 
-        var recommendations = new[]
+        var recommendation = new RecommendationEntity
         {
-            new RecommendationEntity
-            {
-                Id = 1,
-                ContentfulRef = "rec-001",
-                RecommendationText = "Test Recommendation",
-                QuestionId = 1,
-            },
-        }.ToList();
+            Id = 1,
+            ContentfulRef = "rec-001",
+            RecommendationText = "Test Recommendation",
+            QuestionId = 1,
+        };
 
         var historyEntity = new EstablishmentRecommendationHistoryEntity
         {
@@ -294,12 +291,11 @@ public class RecommendationWorkflowTests
         };
 
         _recommendationRepository
-            .GetLatestRecommendationsByContentfulReferencesAsync(
-                Arg.Is<IEnumerable<string>>(refs =>
-                    refs.Contains(recommendationContentfulReference)
-                )
+            .GetLatestRecommendationByContentfulReferenceAsync(
+                Arg.Is<string>(reference => reference == recommendationContentfulReference)
             )
-            .Returns(recommendations);
+            .Returns(recommendation);
+
         _establishmentRecommendationHistoryRepository
             .GetLatestRecommendationHistoryAsync(establishmentId, 1)
             .Returns(historyEntity);
@@ -416,13 +412,13 @@ public class RecommendationWorkflowTests
     public async Task GetRecommendationHistoryAsync_WhenRecommendationExists_ThenReturnsHistory()
     {
         // Arrange - Setup recommendation but no history entries
-        var recommendationContentfulReference = "rec-001";
+        var recommendationRef = "rec-001";
         var establishmentId = 123;
 
         var recommendation = new RecommendationEntity
         {
             Id = 1,
-            ContentfulRef = recommendationContentfulReference,
+            ContentfulRef = recommendationRef,
             RecommendationText = "Test Recommendation",
             QuestionId = 1,
         };
@@ -459,12 +455,11 @@ public class RecommendationWorkflowTests
         };
 
         _recommendationRepository
-            .GetLatestRecommendationsByContentfulReferencesAsync(
-                Arg.Is<IEnumerable<string>>(refs =>
-                    refs.Contains(recommendationContentfulReference)
-                )
+            .GetLatestRecommendationByContentfulReferenceAsync(
+                Arg.Is<string>(reference => reference == recommendationRef)
             )
-            .Returns([recommendation]);
+            .Returns(recommendation);
+
         _establishmentRecommendationHistoryRepository
             .GetRecommendationHistoryByEstablishmentIdAndRecommendationIdAsync(establishmentId, 1)
             .Returns(historyEntities);
@@ -473,7 +468,7 @@ public class RecommendationWorkflowTests
 
         // Act
         var result = await workflow.GetRecommendationHistoryAsync(
-            recommendationContentfulReference,
+            recommendationRef,
             establishmentId
         );
 
@@ -486,23 +481,20 @@ public class RecommendationWorkflowTests
     public async Task UpdateRecommendationStatusAsync_WhenRecommendationExists_ThenCreatesHistoryWithCorrectData()
     {
         // Arrange - Setup recommendation and current status to test status transition logic
-        var recommendationContentfulReference = "rec-001";
+        var recommendationRef = "rec-001";
         var establishmentId = 123;
         var userId = 456;
         var newStatus = RecommendationStatus.Complete;
         var noteText = "Work finished successfully";
         var matEstablishmentId = 789;
 
-        var recommendations = new[]
+        var recommendation = new RecommendationEntity
         {
-            new RecommendationEntity
-            {
-                Id = 1,
-                ContentfulRef = "rec-001",
-                RecommendationText = "Test Recommendation",
-                QuestionId = 1,
-            },
-        }.ToList();
+            Id = 1,
+            ContentfulRef = "rec-001",
+            RecommendationText = "Test Recommendation",
+            QuestionId = 1,
+        };
 
         var currentHistoryEntity = new EstablishmentRecommendationHistoryEntity
         {
@@ -515,12 +507,11 @@ public class RecommendationWorkflowTests
         };
 
         _recommendationRepository
-            .GetLatestRecommendationsByContentfulReferencesAsync(
-                Arg.Is<IEnumerable<string>>(refs =>
-                    refs.Contains(recommendationContentfulReference)
-                )
+            .GetLatestRecommendationByContentfulReferenceAsync(
+                Arg.Is<string>(reference => reference == recommendationRef)
             )
-            .Returns(recommendations);
+            .Returns(recommendation);
+
         _establishmentRecommendationHistoryRepository
             .GetLatestRecommendationHistoryAsync(establishmentId, 1)
             .Returns(currentHistoryEntity);
@@ -529,7 +520,7 @@ public class RecommendationWorkflowTests
 
         // Act
         await workflow.UpdateRecommendationStatusAsync(
-            recommendationContentfulReference,
+            recommendationRef,
             establishmentId,
             userId,
             newStatus,
@@ -560,24 +551,20 @@ public class RecommendationWorkflowTests
         var userId = 456;
         var newStatus = RecommendationStatus.InProgress;
 
-        var recommendations = new[]
+        var recommendation = new RecommendationEntity
         {
-            new RecommendationEntity
-            {
-                Id = 1,
-                ContentfulRef = "rec-001",
-                RecommendationText = "Test Recommendation",
-                QuestionId = 1,
-            },
-        }.ToList();
+            Id = 1,
+            ContentfulRef = "rec-001",
+            RecommendationText = "Test Recommendation",
+            QuestionId = 1,
+        };
 
         _recommendationRepository
-            .GetLatestRecommendationsByContentfulReferencesAsync(
-                Arg.Is<IEnumerable<string>>(refs =>
-                    refs.Contains(recommendationContentfulReference)
-                )
+            .GetLatestRecommendationByContentfulReferenceAsync(
+                Arg.Is<string>(reference => reference == recommendationContentfulReference)
             )
-            .Returns(recommendations);
+            .Returns(recommendation);
+
         _establishmentRecommendationHistoryRepository
             .GetLatestRecommendationHistoryAsync(establishmentId, 1)
             .Returns((EstablishmentRecommendationHistoryEntity?)null);
@@ -643,29 +630,25 @@ public class RecommendationWorkflowTests
     public async Task UpdateRecommendationStatusAsync_WhenNoteTextIsNull_ThenPassesEmptyStringToRepository()
     {
         // Arrange - Setup to test null noteText handling business rule
-        var recommendationContentfulReference = "rec-001";
+        var recommendationRef = "rec-001";
         var establishmentId = 123;
         var userId = 456;
         var newStatus = RecommendationStatus.InProgress;
 
-        var recommendations = new[]
+        var recommendation = new RecommendationEntity
         {
-            new RecommendationEntity
-            {
-                Id = 1,
-                ContentfulRef = "rec-001",
-                RecommendationText = "Test Recommendation",
-                QuestionId = 1,
-            },
-        }.ToList();
+            Id = 1,
+            ContentfulRef = "rec-001",
+            RecommendationText = "Test Recommendation",
+            QuestionId = 1,
+        };
 
         _recommendationRepository
-            .GetLatestRecommendationsByContentfulReferencesAsync(
-                Arg.Is<IEnumerable<string>>(refs =>
-                    refs.Contains(recommendationContentfulReference)
-                )
+            .GetLatestRecommendationByContentfulReferenceAsync(
+                Arg.Is<string>(reference => reference == recommendationRef)
             )
-            .Returns(recommendations);
+            .Returns(recommendation);
+
         _establishmentRecommendationHistoryRepository
             .GetLatestRecommendationHistoryAsync(establishmentId, 1)
             .Returns((EstablishmentRecommendationHistoryEntity?)null);
@@ -674,7 +657,7 @@ public class RecommendationWorkflowTests
 
         // Act
         await workflow.UpdateRecommendationStatusAsync(
-            recommendationContentfulReference,
+            recommendationRef,
             establishmentId,
             userId,
             newStatus,
@@ -692,98 +675,6 @@ public class RecommendationWorkflowTests
                 Arg.Any<RecommendationStatus?>(),
                 Arg.Any<RecommendationStatus>(),
                 string.Empty // Confirms null noteText becomes empty string
-            );
-    }
-
-    [Fact]
-    public async Task GetRecommendationsByContentfulReferencesAsync_WhenCalled_ThenReturnsMappedDtos()
-    {
-        // Arrange
-        var recommendationContentfulReferences = new[] { "rec-001", "rec-002" };
-
-        var recommendations = new[]
-        {
-            new RecommendationEntity
-            {
-                Id = 1,
-                ContentfulRef = "rec-001",
-                RecommendationText = "Recommendation One",
-                QuestionId = 10,
-            },
-            new RecommendationEntity
-            {
-                Id = 2,
-                ContentfulRef = "rec-002",
-                RecommendationText = "Recommendation Two",
-                QuestionId = 20,
-            },
-        }.ToList();
-
-        _recommendationRepository
-            .GetLatestRecommendationsByContentfulReferencesAsync(recommendationContentfulReferences)
-            .Returns(recommendations);
-
-        var workflow = CreateServiceUnderTest();
-
-        // Act
-        var result = await workflow.GetLatestRecommendationsByContentfulReferencesAsync(
-            recommendationContentfulReferences
-        );
-
-        // Assert
-        var resultList = result.ToList();
-
-        Assert.Equal(2, resultList.Count);
-
-        Assert.Collection(
-            resultList,
-            recommendation =>
-            {
-                Assert.Equal(1, recommendation.Id);
-                Assert.Equal("rec-001", recommendation.ContentfulSysId);
-            },
-            recommendation =>
-            {
-                Assert.Equal(2, recommendation.Id);
-                Assert.Equal("rec-002", recommendation.ContentfulSysId);
-            }
-        );
-
-        await _recommendationRepository
-            .Received(1)
-            .GetLatestRecommendationsByContentfulReferencesAsync(
-                Arg.Is<IEnumerable<string>>(references =>
-                    references.SequenceEqual(recommendationContentfulReferences)
-                )
-            );
-    }
-
-    [Fact]
-    public async Task GetRecommendationsByContentfulReferencesAsync_WhenRepositoryReturnsEmpty_ThenReturnsEmpty()
-    {
-        // Arrange
-        var recommendationContentfulReferences = new[] { "rec-001", "rec-002" };
-
-        _recommendationRepository
-            .GetLatestRecommendationsByContentfulReferencesAsync(recommendationContentfulReferences)
-            .Returns([]);
-
-        var workflow = CreateServiceUnderTest();
-
-        // Act
-        var result = await workflow.GetLatestRecommendationsByContentfulReferencesAsync(
-            recommendationContentfulReferences
-        );
-
-        // Assert
-        Assert.Empty(result);
-
-        await _recommendationRepository
-            .Received(1)
-            .GetLatestRecommendationsByContentfulReferencesAsync(
-                Arg.Is<IEnumerable<string>>(references =>
-                    references.SequenceEqual(recommendationContentfulReferences)
-                )
             );
     }
 }
