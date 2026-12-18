@@ -68,15 +68,11 @@ public class RecommendationService(IRecommendationWorkflow recommendationWorkflo
         );
     }
 
-    public async Task<
-        IEnumerable<SqlRecommendationDto>
-    > GetRecommendationsByContentfulReferencesAsync(
-        IEnumerable<string> recommendationContentfulReferences
+    public Task<SqlRecommendationDto?> GetLatestRecommendationByContentfulReferenceAsync(
+        string reference
     )
     {
-        return await recommendationWorkflow.GetRecommendationsByContentfulReferencesAsync(
-            recommendationContentfulReferences
-        );
+        return recommendationWorkflow.GetLatestRecommendationByContentfulReferenceAsync(reference);
     }
 
     public Task UpdateEstablishmentsRecommendationStatusAsync(

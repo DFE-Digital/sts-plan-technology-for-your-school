@@ -550,24 +550,6 @@ public class SubmissionWorkflowTests
     // ---------- ConfirmCheckAnswersAndUpdateRecommendationsAsync ----------
 
     [Fact]
-    public async Task ConfirmCheckAnswersAndUpdateRecommendationsAsync_UpsertsRecommendations()
-    {
-        var sut = CreateServiceUnderTest();
-        var submission = EntityBuilders.BuildEmptySubmission();
-        var section = new QuestionnaireSectionEntry();
-
-        _submissionRepository
-            .GetSubmissionByIdWithResponsesAsync(submission.Id)
-            .Returns(submission);
-
-        await sut.ConfirmCheckAnswersAndCreateRecommendationHistoriesAsync(1, 1, 0, 99, section);
-
-        await _recommendationRepository
-            .Received(1)
-            .UpsertRecommendationsAsync(Arg.Any<List<SqlRecommendationDto>>());
-    }
-
-    [Fact]
     public async Task ConfirmCheckAnswersAndCreateRecommendationHistoriesAsync_ThrowsWhenQuestionNotFound()
     {
         // Arrange
@@ -657,74 +639,6 @@ public class SubmissionWorkflowTests
     }
 
     [Fact]
-    public async Task ConfirmCheckAnswersAndCreateRecommendationHistoriesAsync_UpsertsRecommendations()
-    {
-        // Arrange
-        var sut = CreateServiceUnderTest();
-
-        var user = EntityBuilders.BuildUser(101);
-        var establishment = EntityBuilders.BuildEstablishment(201);
-        var question = EntityBuilders.BuildQuestion(301);
-        var answer = EntityBuilders.BuildAnswer(401);
-        var submission = EntityBuilders.BuildSubmission(
-            501,
-            establishment,
-            "SEC1",
-            submissionStatus: SubmissionStatus.CompleteNotReviewed
-        );
-        var response = EntityBuilders.BuildResponse(
-            601,
-            user.Id,
-            establishment.Id,
-            submission.Id,
-            null,
-            question.Id,
-            question.ContentfulRef,
-            answer.Id,
-            answer.ContentfulRef
-        );
-
-        submission.Responses = [response];
-
-        var coreRecommendation = EntryBuilders.BuildRecommendationChunk(
-            "R1",
-            question.ContentfulRef
-        );
-        var sectionQuestion = new QuestionnaireQuestionEntry { Sys = new(question.ContentfulRef) };
-
-        var section = new QuestionnaireSectionEntry
-        {
-            CoreRecommendations = [coreRecommendation],
-            Questions = [sectionQuestion],
-        };
-
-        _submissionRepository
-            .GetSubmissionByIdWithResponsesAsync(submission.Id)
-            .Returns(submission);
-
-        // Act
-        await sut.ConfirmCheckAnswersAndCreateRecommendationHistoriesAsync(
-            establishment.Id,
-            null,
-            submission.Id,
-            user.Id,
-            section
-        );
-
-        // Assert
-        await _recommendationRepository
-            .Received(1)
-            .UpsertRecommendationsAsync(
-                Arg.Is<List<SqlRecommendationDto>>(re =>
-                    re.First().ContentfulSysId == coreRecommendation.Id
-                    && re.First().RecommendationText == coreRecommendation.Header
-                    && re.First().QuestionId == question.Id
-                    && re.First().QuestionContentfulRef == question.ContentfulRef
-                )
-            );
-    }
-
-    [Fact]
     public async Task ConfirmCheckAnswersAndCreateRecommendationHistoriesAsync_ThrowsWhenTwoCoreRecommendationsShareAQuestion()
     {
         // Arrange
@@ -774,6 +688,10 @@ public class SubmissionWorkflowTests
             out var userId
         );
 
+        _recommendationRepository
+            .GetLatestRecommendationsByContentfulReferencesAsync(Arg.Any<IEnumerable<string>>())
+            .Returns([]);
+
         var sut = CreateServiceUnderTest();
 
         await sut.ConfirmCheckAnswersAndCreateRecommendationHistoriesAsync(
@@ -805,11 +723,16 @@ public class SubmissionWorkflowTests
                 Arg.Any<int>(),
                 Arg.Any<int?>(),
                 Arg.Any<int>(),
-                Arg.Any<IEnumerable<RecommendationEntity>>(),
+                Arg.Any<IEnumerable<RecommendationChunkEntry>>(),
+                Arg.Any<IDictionary<string, int>>(),
                 Arg.Any<IDictionary<string, int>>(),
                 Arg.Any<IDictionary<string, RecommendationStatus>>()
             )
             .Returns(Task.FromException(new InvalidOperationException("history write failed")));
+
+        _recommendationRepository
+            .GetLatestRecommendationsByContentfulReferencesAsync(Arg.Any<IEnumerable<string>>())
+            .Returns([]);
 
         var sut = CreateServiceUnderTest();
 
@@ -843,6 +766,10 @@ public class SubmissionWorkflowTests
             out var userId
         );
 
+        _recommendationRepository
+            .GetLatestRecommendationsByContentfulReferencesAsync(Arg.Any<IEnumerable<string>>())
+            .Returns([]);
+
         var sut = CreateServiceUnderTest();
 
         await sut.ConfirmCheckAnswersAndCreateRecommendationHistoriesAsync(
@@ -859,7 +786,8 @@ public class SubmissionWorkflowTests
                 establishment.Id,
                 matEstablishmentId,
                 userId,
-                Arg.Any<List<RecommendationEntity>>(),
+                Arg.Any<IEnumerable<RecommendationChunkEntry>>(),
+                Arg.Any<Dictionary<string, int>>(),
                 Arg.Any<Dictionary<string, int>>(),
                 Arg.Any<Dictionary<string, RecommendationStatus>>()
             );
@@ -875,6 +803,10 @@ public class SubmissionWorkflowTests
             out var matEstablishmentId,
             out var userId
         );
+
+        _recommendationRepository
+            .GetLatestRecommendationsByContentfulReferencesAsync(Arg.Any<IEnumerable<string>>())
+            .Returns([]);
 
         var sut = CreateServiceUnderTest();
 

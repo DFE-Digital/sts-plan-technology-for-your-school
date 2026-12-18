@@ -32,9 +32,7 @@ public interface IRecommendationService
         string recommendationContentfulReference
     );
 
-    Task<IEnumerable<SqlRecommendationDto>> GetRecommendationsByContentfulReferencesAsync(
-        IEnumerable<string> recommendationContentfulReferences
-    );
+    Task<SqlRecommendationDto?> GetLatestRecommendationByContentfulReferenceAsync(string reference);
 
     Task UpdateEstablishmentsRecommendationStatusAsync(
         string recommendationContentfulReference,

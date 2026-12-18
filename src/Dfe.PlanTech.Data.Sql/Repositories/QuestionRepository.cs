@@ -6,8 +6,27 @@ namespace Dfe.PlanTech.Data.Sql.Repositories;
 
 public class QuestionRepository(PlanTechDbContext dbContext) : IQuestionRepository
 {
-    protected readonly PlanTechDbContext _db =
-        dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+    protected readonly PlanTechDbContext _db = dbContext
+        ?? throw new ArgumentNullException(nameof(dbContext));
+
+    // Questions are versioned by inserting a new row per text change, so return only the
+    // latest row per reference. Callers resolve a single recommendation via FirstOrDefault(),
+    // which would otherwise pick an arbitrary version.
+    public async Task<List<QuestionEntity>> GetLatestQuestionsByContentfulReferencesAsync(
+        IEnumerable<string> references
+    )
+    {
+        var questions = await _db
+            .Questions.Where(q => references.Contains(q.ContentfulRef))
+            .ToListAsync();
+
+        var latestQuestions = questions
+            .GroupBy(q => q.ContentfulRef)
+            .Select(group => group.OrderByDescending(q => q.DateCreated).First())
+            .ToList();
+
+        return latestQuestions;
+    }
 
     public async Task<int> GetOrCreateQuestionIdAsync(
         string questionContentfulId,
