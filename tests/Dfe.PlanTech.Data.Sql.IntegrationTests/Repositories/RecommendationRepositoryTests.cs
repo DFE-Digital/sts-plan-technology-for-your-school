@@ -53,7 +53,7 @@ public class RecommendationRepositoryTests : DatabaseIntegrationTestBase
         var targetReferences = new[] { "rec-001", "rec-003" };
 
         // Act
-        var result = await _repository.GetRecommendationsByContentfulReferencesAsync(
+        var result = await _repository.GetLatestRecommendationsByContentfulReferencesAsync(
             targetReferences
         );
 
@@ -86,7 +86,7 @@ public class RecommendationRepositoryTests : DatabaseIntegrationTestBase
         var nonMatchingReferences = new[] { "rec-999", "rec-888" };
 
         // Act
-        var result = await _repository.GetRecommendationsByContentfulReferencesAsync(
+        var result = await _repository.GetLatestRecommendationsByContentfulReferencesAsync(
             nonMatchingReferences
         );
 
@@ -115,7 +115,7 @@ public class RecommendationRepositoryTests : DatabaseIntegrationTestBase
         var emptyReferences = new string[0];
 
         // Act
-        var result = await _repository.GetRecommendationsByContentfulReferencesAsync(
+        var result = await _repository.GetLatestRecommendationsByContentfulReferencesAsync(
             emptyReferences
         );
 
@@ -144,7 +144,7 @@ public class RecommendationRepositoryTests : DatabaseIntegrationTestBase
         var duplicateReferences = new[] { "rec-001", "rec-001", "rec-001" };
 
         // Act
-        var result = await _repository.GetRecommendationsByContentfulReferencesAsync(
+        var result = await _repository.GetLatestRecommendationsByContentfulReferencesAsync(
             duplicateReferences
         );
 
@@ -184,7 +184,9 @@ public class RecommendationRepositoryTests : DatabaseIntegrationTestBase
         var references = new[] { "rec-active", "rec-archived" };
 
         // Act
-        var result = await _repository.GetRecommendationsByContentfulReferencesAsync(references);
+        var result = await _repository.GetLatestRecommendationsByContentfulReferencesAsync(
+            references
+        );
 
         // Assert
         var recommendations = result.ToList();
@@ -379,7 +381,7 @@ public class RecommendationRepositoryTests : DatabaseIntegrationTestBase
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // Act
-        var result = await _repository.GetRecommendationsByContentfulReferencesAsync([
+        var result = await _repository.GetLatestRecommendationsByContentfulReferencesAsync([
             "rec-versions",
         ]);
 

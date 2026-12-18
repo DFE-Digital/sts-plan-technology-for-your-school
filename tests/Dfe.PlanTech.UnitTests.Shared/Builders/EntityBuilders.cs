@@ -1,3 +1,4 @@
+using Dfe.PlanTech.Core.Contentful.Models;
 using Dfe.PlanTech.Core.Enums;
 using Dfe.PlanTech.Data.Sql.Entities;
 
@@ -45,6 +46,16 @@ public class EntityBuilders
             ContentfulRef = contentfulRef,
             QuestionId = questionId,
             RecommendationText = recommendationText ?? $"Recommendation {id}",
+        };
+
+    public static RecommendationChunkEntry BuildRecommendationChunk(
+        string contentfulRef,
+        string? recommendationText = null
+    ) =>
+        new()
+        {
+            Sys = new SystemDetails { Id = contentfulRef },
+            Header = recommendationText ?? $"Recommendation {contentfulRef}",
         };
 
     public static ResponseEntity BuildResponse(
