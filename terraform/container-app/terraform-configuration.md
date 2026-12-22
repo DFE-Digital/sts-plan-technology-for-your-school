@@ -46,7 +46,7 @@ in `/backups/terraform-*.tfvars`.
 
 | Name | Version |
 |------|---------|
-| <a name="provider_azapi"></a> [azapi](#provider\_azapi) | 2.13.0 |
+| <a name="provider_azapi"></a> [azapi](#provider\_azapi) | 2.14.0 |
 | <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | 4.81.0 |
 | <a name="provider_random"></a> [random](#provider\_random) | 3.6.3 |
 
