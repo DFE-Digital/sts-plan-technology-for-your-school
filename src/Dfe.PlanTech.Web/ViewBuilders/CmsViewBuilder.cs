@@ -8,8 +8,8 @@ namespace Dfe.PlanTech.Web.ViewBuilders;
 
 public class CmsViewBuilder(IContentfulService contentfulService) : ICmsViewBuilder
 {
-    private readonly IContentfulService _contentfulService =
-        contentfulService ?? throw new ArgumentNullException(nameof(contentfulService));
+    private readonly IContentfulService _contentfulService = contentfulService
+        ?? throw new ArgumentNullException(nameof(contentfulService));
 
     public async Task<IEnumerable<SectionViewModel>> GetAllSectionsAsync()
     {
@@ -36,11 +36,11 @@ public class CmsViewBuilder(IContentfulService contentfulService) : ICmsViewBuil
             .Select(a =>
             {
                 // Validate and retrieve the answer that is within the sectionAllAnswers so we don't retrieve "RETIRED" answers
-                var completingAnswer = a.CompletingAnswers.FirstOrDefault(ans =>
+                var completingAnswer = a.CompletingAnswers.Find(ans =>
                     sectionAllAnswers.Contains(ans.Id)
                 );
 
-                var inProgressAnswer = a.InProgressAnswers.FirstOrDefault(ans =>
+                var inProgressAnswer = a.InProgressAnswers.Find(ans =>
                     sectionAllAnswers.Contains(ans.Id)
                 );
 

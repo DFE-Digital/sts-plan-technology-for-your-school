@@ -98,9 +98,7 @@ public class RecommendationsViewBuilder(
 
         var recommendationChunks = section.CoreRecommendations.ToList();
 
-        var currentRecommendationChunk = recommendationChunks.FirstOrDefault(chunk =>
-            chunk.Slug == chunkSlug
-        )
+        var currentRecommendationChunk = recommendationChunks.Find(chunk => chunk.Slug == chunkSlug)
             ?? throw new ContentfulDataUnavailableException(
                 $"No recommendation chunk found with slug matching: {chunkSlug}"
             );
@@ -203,9 +201,7 @@ public class RecommendationsViewBuilder(
 
         var recommendationChunks = section.CoreRecommendations.ToList();
 
-        var currentRecommendationChunk = recommendationChunks.FirstOrDefault(chunk =>
-            chunk.Slug == chunkSlug
-        )
+        var currentRecommendationChunk = recommendationChunks.Find(chunk => chunk.Slug == chunkSlug)
             ?? throw new ContentfulDataUnavailableException(
                 $"No recommendation chunk found with slug matching: {chunkSlug}"
             );
@@ -375,9 +371,7 @@ public class RecommendationsViewBuilder(
 
                 if (!string.IsNullOrWhiteSpace(singleChunkSlug))
                 {
-                    var selectedChunk = viewModel.Chunks.FirstOrDefault(c =>
-                        c.Slug == singleChunkSlug
-                    )
+                    var selectedChunk = viewModel.Chunks.Find(c => c.Slug == singleChunkSlug)
                         ?? throw new ContentfulDataUnavailableException(
                             $"No recommendation chunk found with slug matching: {singleChunkSlug}"
                         );
@@ -484,9 +478,7 @@ public class RecommendationsViewBuilder(
 
         var recommendationChunks = section.CoreRecommendations.ToList();
 
-        var currentRecommendationChunk = recommendationChunks.FirstOrDefault(chunk =>
-            chunk.Slug == chunkSlug
-        )
+        var currentRecommendationChunk = recommendationChunks.Find(chunk => chunk.Slug == chunkSlug)
             ?? throw new ContentfulDataUnavailableException(
                 $"No recommendation chunk found with slug matching: {chunkSlug}"
             );

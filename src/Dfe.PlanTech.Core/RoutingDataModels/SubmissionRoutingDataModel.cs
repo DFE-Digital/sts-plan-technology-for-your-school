@@ -30,9 +30,7 @@ namespace Dfe.PlanTech.Core.RoutingDataModels
             ?? false;
 
         public QuestionWithAnswerModel GetLatestResponseForQuestion(string questionSysId) =>
-            Submission?.Responses.FirstOrDefault(response =>
-                response.QuestionSysId.Equals(questionSysId)
-            )
+            Submission?.Responses.Find(response => response.QuestionSysId.Equals(questionSysId))
             ?? throw new DatabaseException(
                 $"Could not find response for question entry with sys ID '{questionSysId}'"
             );

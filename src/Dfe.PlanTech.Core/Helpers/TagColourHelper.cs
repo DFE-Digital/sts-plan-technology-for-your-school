@@ -15,8 +15,7 @@ public static class TagColourHelper
     public static string GetMatchingColour(string? toMatch) =>
         string.IsNullOrEmpty(toMatch)
             ? Default
-            : _colours.FirstOrDefault(
-                colour => string.Equals(colour, toMatch, StringComparison.OrdinalIgnoreCase),
-                Default
-            );
+            : Array.Find(_colours, colour =>
+                string.Equals(colour, toMatch, StringComparison.OrdinalIgnoreCase)
+            ) ?? Default;
 }

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<SonarQubeAnalysisProperties
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+  xmlns="http://www.sonarsource.com/msbuild/integration/2015/1">
+
+  <Property Name="sonar.host.url">https://sonarcloud.io</Property>
+  <Property Name="sonar.cs.vscoveragexml.reportsPaths">coverage.xml</Property>
+  <Property Name="sonar.coverage.exclusions">**/Program.cs,**/gulpfile.js,**/wwwroot/**,**/Dfe.PlanTech.Web.SeedTestData/**,**/*.sql,**/*.tsql</Property>
+  <Property Name="sonar.scanner.scanAll">false</Property>
+
+  <!-- Analyse .sql as T-SQL (SQL Server), not PL/SQL (Oracle), which is Sonar's default.
+       Without this, Sonar suggests Oracle-only fixes such as VARCHAR2. -->
+  <Property Name="sonar.tsql.file.suffixes">.sql,.tsql</Property>
+  <Property Name="sonar.plsql.file.suffixes">.pkb,.pks</Property>
+
+  <!--
+    Rule exclusions.
+    Each ID listed below needs a ruleKey (the rule to ignore) and a resourceKey
+    (a file glob, relative to the repo root, saying where to ignore it).
+    An issue is suppressed only if it matches both.
+    To add an exclusion, add a new ID to this list and define its two properties.
+  -->
+  <Property Name="sonar.issue.ignore.multicriteria">sqlDuplicateLiterals</Property>
+
+  <!-- S1192: "Define a constant instead of duplicating this literal".
+       Ignored in SQL because our scripts hold lookup data (e.g. Contentful IDs and
+       statuses in VALUES lists). T-SQL has no constants, and swapping the IDs for
+       variables makes the data harder to check against the source. -->
+  <Property Name="sonar.issue.ignore.multicriteria.sqlDuplicateLiterals.ruleKey">tsql:S1192</Property>
+  <Property Name="sonar.issue.ignore.multicriteria.sqlDuplicateLiterals.resourceKey">src/**/*.sql</Property>
+
+</SonarQubeAnalysisProperties>
