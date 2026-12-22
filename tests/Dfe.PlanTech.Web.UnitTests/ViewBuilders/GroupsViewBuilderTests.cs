@@ -11,7 +11,6 @@ using Dfe.PlanTech.Core.Exceptions;
 using Dfe.PlanTech.Core.Helpers;
 using Dfe.PlanTech.Core.Models;
 using Dfe.PlanTech.Core.RoutingDataModels;
-using Dfe.PlanTech.Data.Sql.Entities;
 using Dfe.PlanTech.Web.Controllers;
 using Dfe.PlanTech.Web.ViewBuilders;
 using Dfe.PlanTech.Web.ViewModels;
@@ -239,7 +238,7 @@ public class GroupsViewBuilderTests
 
         var vm = Assert.IsType<GroupsSelectorViewModel>(view.Model);
         Assert.Equal("Test Academy Trust", vm.GroupName);
-        Assert.Equal("Test Academy Trust", vm.Title.Text);
+        Assert.Equal("Plan technology for your school", vm.Title.Text);
         Assert.Equal("10", vm.TotalRecommendations); // total of all values passed to MakeSection above
         Assert.Null(vm.ProgressRetrievalErrorMessage);
         Assert.Equal("/contact-us", vm.ContactLinkHref);
