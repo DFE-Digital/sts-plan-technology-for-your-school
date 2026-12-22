@@ -1,3 +1,4 @@
+using Dfe.PlanTech.Core.Contentful.Models;
 using Dfe.PlanTech.Core.Enums;
 using Dfe.PlanTech.Data.Sql.Entities;
 using Dfe.PlanTech.Data.Sql.Repositories;
@@ -973,12 +974,27 @@ public class EstablishmentRecommendationHistoryRepositoryTests : DatabaseIntegra
             { "REC3", responseIds[2] },
         };
 
+        var recommendationEntries = new List<RecommendationChunkEntry>
+        {
+            EntityBuilders.BuildRecommendationChunk("REC1"),
+            EntityBuilders.BuildRecommendationChunk("REC2"),
+            EntityBuilders.BuildRecommendationChunk("REC3"),
+        };
+
+        var recommendationRefsToRecommendationIds = new Dictionary<string, int>
+        {
+            { "REC1", recommendations[0].Id },
+            { "REC2", recommendations[1].Id },
+            { "REC3", recommendations[2].Id },
+        };
+
         // Act
         await _repository.CreateRecommendationHistoriesAsync(
             establishment.Id,
             matEstablishment.Id,
             user.Id,
-            recommendations,
+            recommendationEntries,
+            recommendationRefsToRecommendationIds,
             recommendationRefsToResponseIds,
             recommendationStatuses
         );
@@ -1223,12 +1239,27 @@ public class EstablishmentRecommendationHistoryRepositoryTests : DatabaseIntegra
             { "REC3", responseIds2[2] },
         };
 
+        var recommendationEntries = new List<RecommendationChunkEntry>
+        {
+            EntityBuilders.BuildRecommendationChunk("REC1"),
+            EntityBuilders.BuildRecommendationChunk("REC2"),
+            EntityBuilders.BuildRecommendationChunk("REC3"),
+        };
+
+        var recommendationRefsToRecommendationIds = new Dictionary<string, int>
+        {
+            { "REC1", recommendations[0].Id },
+            { "REC2", recommendations[1].Id },
+            { "REC3", recommendations[2].Id },
+        };
+
         // Act
         await _repository.CreateRecommendationHistoriesAsync(
             establishment.Id,
             matEstablishment.Id,
             user.Id,
-            recommendations,
+            recommendationEntries,
+            recommendationRefsToRecommendationIds,
             recommendationRefsToResponseIds2,
             recommendationStatuses2
         );

@@ -7,22 +7,30 @@ namespace Dfe.PlanTech.Data.Sql.Repositories;
 
 public class RecommendationRepository(PlanTechDbContext dbContext) : IRecommendationRepository
 {
-    protected readonly PlanTechDbContext _db =
-        dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+    protected readonly PlanTechDbContext _db = dbContext
+        ?? throw new ArgumentNullException(nameof(dbContext));
+
+    public Task<RecommendationEntity?> GetLatestRecommendationByContentfulReferenceAsync(
+        string reference
+    )
+    {
+        return _db
+            .Recommendations.Where(r =>
+                string.Equals(r.ContentfulRef, reference, StringComparison.OrdinalIgnoreCase)
+            )
+            .OrderByDescending(r => r.DateCreated)
+            .FirstOrDefaultAsync();
+    }
 
     public async Task<
-        IEnumerable<RecommendationEntity>
-    > GetRecommendationsByContentfulReferencesAsync(
-        IEnumerable<string> recommendationContentfulReferences
-    )
+        List<RecommendationEntity>
+    > GetLatestRecommendationsByContentfulReferencesAsync(IEnumerable<string> references)
     {
         // Recommendations are versioned by inserting a new row per text change, so return only the
         // latest row per reference. Callers resolve a single recommendation via FirstOrDefault(),
         // which would otherwise pick an arbitrary version.
         return await _db
-            .Recommendations.Where(r =>
-                recommendationContentfulReferences.Contains(r.ContentfulRef)
-            )
+            .Recommendations.Where(r => references.Contains(r.ContentfulRef))
             .GroupBy(r => r.ContentfulRef)
             .Select(group => group.OrderByDescending(r => r.DateCreated).First())
             .ToListAsync();

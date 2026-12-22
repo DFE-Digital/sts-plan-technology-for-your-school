@@ -4,6 +4,7 @@ using Dfe.PlanTech.Core.Contentful.Models;
 using Dfe.PlanTech.Core.DataTransferObjects.Sql;
 using Dfe.PlanTech.Core.Enums;
 using Dfe.PlanTech.Core.Models;
+using Dfe.PlanTech.UnitTests.Shared.Builders;
 using NSubstitute;
 
 namespace Dfe.PlanTech.Application.UnitTests.Services;
@@ -381,6 +382,63 @@ public class SubmissionServiceTests
         await _submissionWorkflow
             .Received(1)
             .ConfirmCheckAnswersAndCreateRecommendationHistoriesAsync(1, 2, 3, 4, section);
+    }
+
+    [Fact]
+    public async Task ConfirmCheckAnswersAndCreateRecommendationHistoriesAsync_UpsertsRecommendations()
+    {
+        // Arrange
+        var sut = CreateServiceUnderTest();
+
+        var user = EntityBuilders.BuildUser(101);
+        var establishment = EntityBuilders.BuildEstablishment(201);
+        var question = EntityBuilders.BuildQuestion(301);
+        var answer = EntityBuilders.BuildAnswer(401);
+        var submission = EntityBuilders.BuildSubmission(
+            501,
+            establishment,
+            "SEC1",
+            submissionStatus: SubmissionStatus.CompleteNotReviewed
+        );
+        var response = EntityBuilders.BuildResponse(
+            601,
+            user.Id,
+            establishment.Id,
+            submission.Id,
+            null,
+            question.Id,
+            question.ContentfulRef,
+            answer.Id,
+            answer.ContentfulRef
+        );
+
+        submission.Responses = [response];
+
+        var coreRecommendation = EntryBuilders.BuildRecommendationChunk(
+            "R1",
+            question.ContentfulRef
+        );
+        var sectionQuestion = new QuestionnaireQuestionEntry { Sys = new(question.ContentfulRef) };
+
+        var section = new QuestionnaireSectionEntry
+        {
+            CoreRecommendations = [coreRecommendation],
+            Questions = [sectionQuestion],
+        };
+
+        // Act
+        await sut.ConfirmCheckAnswersAndCreateRecommendationHistoriesAsync(
+            establishment.Id,
+            null,
+            submission.Id,
+            user.Id,
+            section
+        );
+
+        // Assert
+        await _recommendationWorkflow
+            .ReceivedWithAnyArgs(1)
+            .UpdateRecommendationsForSectionAsync(Arg.Any<QuestionnaireSectionEntry>());
     }
 
     [Fact]

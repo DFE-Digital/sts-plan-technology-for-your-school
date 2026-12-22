@@ -1,3 +1,4 @@
+using Dfe.PlanTech.Core.Contentful.Models;
 using Dfe.PlanTech.Core.Enums;
 using Dfe.PlanTech.Data.Sql.Entities;
 using Dfe.PlanTech.Data.Sql.Interfaces;
@@ -8,8 +9,8 @@ namespace Dfe.PlanTech.Data.Sql.Repositories;
 public class EstablishmentRecommendationHistoryRepository(PlanTechDbContext dbContext)
     : IEstablishmentRecommendationHistoryRepository
 {
-    protected readonly PlanTechDbContext _db =
-        dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+    protected readonly PlanTechDbContext _db = dbContext
+        ?? throw new ArgumentNullException(nameof(dbContext));
 
     public async Task<
         IEnumerable<EstablishmentRecommendationHistoryEntity>
@@ -52,7 +53,8 @@ public class EstablishmentRecommendationHistoryRepository(PlanTechDbContext dbCo
         int establishmentId,
         int? matEstablishmentId,
         int userId,
-        IEnumerable<RecommendationEntity> recommendations,
+        IEnumerable<RecommendationChunkEntry> recommendations,
+        IDictionary<string, int> recommendationRefsToRecommendationIds,
         IDictionary<string, int> recommendationRefsToResponseIds,
         IDictionary<string, RecommendationStatus> recommendationStatuses
     )
@@ -69,20 +71,30 @@ public class EstablishmentRecommendationHistoryRepository(PlanTechDbContext dbCo
             );
 
         var erhEntities = recommendations.Select(
-            recommendation => new EstablishmentRecommendationHistoryEntity
+            recommendationEntry => new EstablishmentRecommendationHistoryEntity
             {
                 EstablishmentId = establishmentId,
                 MatEstablishmentId = matEstablishmentId,
-                RecommendationId = recommendation.Id,
-                ResponseId = recommendationRefsToResponseIds[recommendation.ContentfulRef],
+                RecommendationId = recommendationRefsToRecommendationIds[recommendationEntry.Id],
+                ResponseId = recommendationRefsToResponseIds.TryGetValue(
+                    recommendationEntry.Id,
+                    out int responseId
+                )
+                    ? responseId
+                    : null,
                 UserId = userId,
                 PreviousStatus = previousStatuses.TryGetValue(
-                    recommendation.ContentfulRef,
+                    recommendationEntry.Id,
                     out var previousStatus
                 )
                     ? previousStatus
                     : null,
-                NewStatus = recommendationStatuses[recommendation.ContentfulRef],
+                NewStatus = recommendationStatuses.TryGetValue(
+                    recommendationEntry.Id,
+                    out RecommendationStatus status
+                )
+                    ? status
+                    : RecommendationStatus.NotStarted,
             }
         );
 

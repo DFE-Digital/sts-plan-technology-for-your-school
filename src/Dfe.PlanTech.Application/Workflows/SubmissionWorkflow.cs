@@ -20,24 +20,23 @@ public class SubmissionWorkflow(
     IUserActionIdProvider userActionIdProvider
 ) : ISubmissionWorkflow
 {
-    private readonly IAnswerRepository _answerRepository =
-        answerRepository ?? throw new ArgumentNullException(nameof(answerRepository));
+    private readonly IAnswerRepository _answerRepository = answerRepository
+        ?? throw new ArgumentNullException(nameof(answerRepository));
     private readonly IEstablishmentRecommendationHistoryRepository _establishmentRecommendationHistoryRepository =
         establishmentRecommendationHistoryRepository
         ?? throw new ArgumentNullException(nameof(establishmentRecommendationHistoryRepository));
-    private readonly IQuestionRepository _questionRepository =
-        questionRepository ?? throw new ArgumentNullException(nameof(questionRepository));
-    private readonly IRecommendationRepository _recommendationRepository =
-        recommendationRepository
+    private readonly IQuestionRepository _questionRepository = questionRepository
+        ?? throw new ArgumentNullException(nameof(questionRepository));
+    private readonly IRecommendationRepository _recommendationRepository = recommendationRepository
         ?? throw new ArgumentNullException(nameof(recommendationRepository));
-    private readonly IResponseRepository _responseRepository =
-        responseRepository ?? throw new ArgumentNullException(nameof(responseRepository));
-    private readonly ISubmissionRepository _submissionRepository =
-        submissionRepository ?? throw new ArgumentNullException(nameof(submissionRepository));
-    private readonly ITransactionManager _transactionManager =
-        transactionManager ?? throw new ArgumentNullException(nameof(transactionManager));
-    private readonly IUserActionIdProvider _userActionIdProvider =
-        userActionIdProvider ?? throw new ArgumentNullException(nameof(userActionIdProvider));
+    private readonly IResponseRepository _responseRepository = responseRepository
+        ?? throw new ArgumentNullException(nameof(responseRepository));
+    private readonly ISubmissionRepository _submissionRepository = submissionRepository
+        ?? throw new ArgumentNullException(nameof(submissionRepository));
+    private readonly ITransactionManager _transactionManager = transactionManager
+        ?? throw new ArgumentNullException(nameof(transactionManager));
+    private readonly IUserActionIdProvider _userActionIdProvider = userActionIdProvider
+        ?? throw new ArgumentNullException(nameof(userActionIdProvider));
 
     public async Task<SqlSubmissionDto> CloneLatestCompletedSubmission(
         int establishmentId,
@@ -74,82 +73,36 @@ public class SubmissionWorkflow(
             );
         }
 
-        // A question is expected to have at most one core recommendation within a section. Guard
-        // explicitly so that a content model change surfaces as a diagnostic error rather than an
-        // opaque duplicate key exception from ToDictionary.
         var coreRecommendations = section
             .CoreRecommendations.Where(cr => cr.Question is not null)
             .ToList();
 
-        var duplicatedQuestionRefs = coreRecommendations
-            .GroupBy(cr => cr.Question.Id)
-            .Where(group => group.Count() > 1)
-            .Select(group => group.Key)
-            .ToList();
-
-        if (duplicatedQuestionRefs.Count > 0)
-        {
-            throw new InvalidOperationException(
-                "Expected at most one core recommendation per question, but found more than one for "
-                    + $"question reference(s): {string.Join(", ", duplicatedQuestionRefs)}"
-            );
-        }
+        ThrowIfQuestionRefDuplicated(coreRecommendations);
 
         var questionRefsToRecommendations = coreRecommendations.ToDictionary(
             cr => cr.Question.Id,
             cr => cr
         );
-
+        var sectionQuestionRefs = questionRefsToRecommendations.Keys.ToList();
         var responses = submission
             .Responses.GroupBy(r => r.QuestionId)
             .Select(group => group.OrderByDescending(r => r.DateCreated).First())
             .ToList();
 
-        // Ensure the responses' questions' Contentful references are the same as the ones in the Contentful Section
-        var sectionQuestionRefs = questionRefsToRecommendations.Keys;
-        var responseQuestionRefs = responses.Select(r => r.Question.ContentfulRef);
-        var questionRefsMissingFromSection = string.Join(
-            ", ",
-            responseQuestionRefs.Where(responseQuestionRef =>
-                !sectionQuestionRefs.Contains(responseQuestionRef)
-            )
-        );
-
-        if (questionRefsMissingFromSection.Length > 0)
-        {
-            throw new InvalidOperationException(
-                "Could not find a question in Contentful matching response "
-                    + $"question reference(s): {questionRefsMissingFromSection}"
-            );
-        }
+        ThrowIfResponseQuestionRefNotInSection(sectionQuestionRefs, responses);
 
         var responseRecommendations = responses.ToDictionary(
             r => r.Id,
             r => questionRefsToRecommendations[r.Question.ContentfulRef]
         );
 
-        // Two responses resolving to the same core recommendation would silently drop one of the
-        // response-to-recommendation links, so report it rather than throwing on a duplicate key.
-        var duplicatedRecommendationRefs = responses
-            .GroupBy(r => responseRecommendations[r.Id].Id)
-            .Where(group => group.Count() > 1)
-            .Select(group => group.Key)
-            .ToList();
+        ThrowIfRecommendationRefDuplicated(responses, responseRecommendations);
 
-        if (duplicatedRecommendationRefs.Count > 0)
-        {
-            throw new InvalidOperationException(
-                "Expected each response to resolve to a different core recommendation, but more "
-                    + "than one response resolved to recommendation reference(s): "
-                    + $"{string.Join(", ", duplicatedRecommendationRefs)}"
-            );
-        }
-
-        var recommendationRefsToResponseIds = responses.ToDictionary(
-            r => responseRecommendations[r.Id].Id,
-            r => r.Id
-        );
-
+        /// This is only creating mappings for recommendations which have a response.
+        /// We have ones where there are more recommendations than questions or responses
+        /// because of expansive questions.
+        ///
+        /// Digital technology registers is one of those. Users can answer 4 but should see 7 recs.
         var recommendationDtos = new List<SqlRecommendationDto>();
         var recommendationStatuses = new Dictionary<string, RecommendationStatus>();
         foreach (var response in responses)
@@ -176,32 +129,35 @@ public class SubmissionWorkflow(
             {
                 recommendationStatuses.Add(coreRecommendation.Id, RecommendationStatus.NotStarted);
             }
-
-            recommendationDtos.Add(
-                new SqlRecommendationDto
-                {
-                    ContentfulSysId = coreRecommendation.Id,
-                    RecommendationText = coreRecommendation.Header,
-                    QuestionId = response.QuestionId,
-                    QuestionContentfulRef = response.Question.ContentfulRef,
-                }
-            );
         }
 
-        // These three writes must land together. Each repository saves independently, so without a
+        // These writes must land together. Each repository saves independently, so without a
         // transaction a failure part-way through can leave recommendations upserted and history
         // rows written against a submission that was never marked reviewed.
-        await _transactionManager.ExecuteInTransactionAsync(async () =>
-        {
-            var recommendations = await _recommendationRepository.UpsertRecommendationsAsync(
-                recommendationDtos
+
+        var recommendationRefs = section.CoreRecommendations.Select(cr => cr.Id);
+        var latestRecommendations =
+            await _recommendationRepository.GetLatestRecommendationsByContentfulReferencesAsync(
+                recommendationRefs
             );
 
+        var recommendationRefsToResponseIds = responses.ToDictionary(
+            r => responseRecommendations[r.Id].Id,
+            r => r.Id
+        );
+
+        var recommendationRefsToRecommendationIds = latestRecommendations.ToDictionary(
+            r => r.ContentfulRef,
+            r => r.Id
+        );
+        await _transactionManager.ExecuteInTransactionAsync(async () =>
+        {
             await _establishmentRecommendationHistoryRepository.CreateRecommendationHistoriesAsync(
                 establishmentId,
                 matEstablishmentId,
                 userId,
-                recommendations,
+                section.CoreRecommendations,
+                recommendationRefsToRecommendationIds,
                 recommendationRefsToResponseIds,
                 recommendationStatuses
             );
@@ -210,6 +166,75 @@ public class SubmissionWorkflow(
                 submissionId
             );
         });
+    }
+
+    private static void ThrowIfRecommendationRefDuplicated(
+        List<ResponseEntity> responses,
+        Dictionary<int, RecommendationChunkEntry> responseRecommendations
+    )
+    {
+        // Two responses resolving to the same core recommendation would silently drop one of the
+        // response-to-recommendation links, so report it rather than throwing on a duplicate key.
+        var duplicatedRecommendationRefs = responses
+            .GroupBy(r => responseRecommendations[r.Id].Id)
+            .Where(group => group.Count() > 1)
+            .Select(group => group.Key)
+            .ToList();
+
+        if (duplicatedRecommendationRefs.Count > 0)
+        {
+            throw new InvalidOperationException(
+                "Expected each response to resolve to a different core recommendation, but more "
+                    + "than one response resolved to recommendation reference(s): "
+                    + $"{string.Join(", ", duplicatedRecommendationRefs)}"
+            );
+        }
+    }
+
+    private static void ThrowIfResponseQuestionRefNotInSection(
+        List<string> sectionQuestionRefs,
+        List<ResponseEntity> responses
+    )
+    {
+        // Ensure the questions' Contentful references in the responses match the ones in the Section.
+        var responseQuestionRefs = responses.Select(r => r.Question.ContentfulRef);
+        var questionRefsMissingFromSection = string.Join(
+            ", ",
+            responseQuestionRefs.Where(responseQuestionRef =>
+                !sectionQuestionRefs.Contains(responseQuestionRef)
+            )
+        );
+
+        if (questionRefsMissingFromSection.Length > 0)
+        {
+            throw new InvalidOperationException(
+                "Could not find a question in Contentful matching response "
+                    + $"question reference(s): {questionRefsMissingFromSection}"
+            );
+        }
+    }
+
+    private static void ThrowIfQuestionRefDuplicated(
+        List<RecommendationChunkEntry> coreRecommendations
+    )
+    {
+        // A question is expected to have at most one core recommendation within a section. Guard
+        // explicitly so that a content model change surfaces as a diagnostic error rather than an
+        // opaque duplicate key exception from ToDictionary.
+
+        var duplicatedQuestionRefs = coreRecommendations
+            .GroupBy(cr => cr.Question.Id)
+            .Where(group => group.Count() > 1)
+            .Select(group => group.Key)
+            .ToList();
+
+        if (duplicatedQuestionRefs.Count > 0)
+        {
+            throw new InvalidOperationException(
+                "Expected at most one core recommendation per question, but found more than one for "
+                    + $"question reference(s): {string.Join(", ", duplicatedQuestionRefs)}"
+            );
+        }
     }
 
     public async Task<SqlSubmissionDto> GetSubmissionByIdAsync(int submissionId)
