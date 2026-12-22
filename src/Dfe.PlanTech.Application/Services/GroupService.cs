@@ -11,54 +11,34 @@ public class GroupService(IGroupWorkflow groupWorkflow) : IGroupService
     private readonly IGroupWorkflow _groupWorkflow = groupWorkflow
         ?? throw new ArgumentNullException(nameof(groupWorkflow));
 
-    public async Task<List<SqlSubmissionDto>> GetGroupCompletedSubmissionsBySections(
+    public Task<List<SqlSubmissionDto>> GetGroupCompletedSubmissionsBySections(
         int[] establishmentIds
     )
     {
-        var submissions = await _groupWorkflow.GetGroupCompletedSubmissions(establishmentIds);
-        return submissions;
+        return _groupWorkflow.GetGroupCompletedSubmissions(establishmentIds);
     }
 
-    public async Task<List<SubmissionInformationModel>> GetGroupSubmissionInformationForSection(
-        List<SqlEstablishmentLinkDto> establishmentLinks,
+    public Task<List<SubmissionInformationModel>> GetGroupSubmissionInformationForSection(
+        List<SelectedEstablishmentDataModel> groupSchools,
         string sectionId
     )
     {
-        var submissions = await _groupWorkflow.GetGroupSubmissionInformationForSection(
-            establishmentLinks,
-            sectionId
-        );
-        return submissions;
+        return _groupWorkflow.GetGroupSubmissionInformationForSection(groupSchools, sectionId);
     }
 
-    public async Task<
+    public Task<
         List<(
             EstablishmentEntity establishment,
             EstablishmentRecommendationHistoryEntity? recommendationHistory
         )>
-    > GetLatestGroupEstablishmentRecommendationHistoryByRecommendationId(
+    > GetLatestGroupEstablishmentRecommendationHistoryByRecommendationRef(
         int establishmentId,
-        int recommendationId
+        string recommendationRef
     )
     {
-        var results =
-            await _groupWorkflow.GetLatestGroupEstablishmentRecommendationHistoryByRecommendationId(
-                establishmentId,
-                recommendationId
-            );
-        return results;
-    }
-
-    public Task<List<SqlEstablishmentLinkDto>> GetGroupSchoolsAsync(
-        int groupEstablishmentId,
-        bool includeRecommendationCounts = false
-    ) => _groupWorkflow.GetGroupSchoolsAsync(groupEstablishmentId, includeRecommendationCounts);
-
-    public Task<bool> IsSchoolWithinGroupAsync(int groupEstablishmentId, string schoolUrn) =>
-        _groupWorkflow.IsSchoolWithinGroupAsync(groupEstablishmentId, schoolUrn);
-
-    public Task<GroupEstablishmentModel> GetGroupEstablishmentContextAsync(int groupEstablishmentId)
-    {
-        return _groupWorkflow.GetGroupEstablishmentContextAsync(groupEstablishmentId);
+        return _groupWorkflow.GetLatestGroupEstablishmentRecommendationHistoryByRecommendationRefAsync(
+            establishmentId,
+            recommendationRef
+        );
     }
 }

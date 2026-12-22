@@ -16,30 +16,21 @@ public class UserActionTrackingService(
     IUserActionRepository userActionRepository
 ) : IUserActionTrackingService
 {
-    private readonly ILogger<UserActionTrackingService> logger =
-        logger ?? throw new ArgumentNullException(nameof(logger));
-    private readonly ICurrentUserProvider _currentUser =
-        currentUser ?? throw new ArgumentNullException(nameof(currentUser));
-    private readonly IHttpContextAccessor _httpContextAccessor =
-        httpContextAccessor ?? throw new ArgumentNullException(nameof(httpContextAccessor));
-    private readonly IUserActionRepository _userActionRepository =
-        userActionRepository ?? throw new ArgumentNullException(nameof(userActionRepository));
+    private readonly ILogger<UserActionTrackingService> logger = logger
+        ?? throw new ArgumentNullException(nameof(logger));
+    private readonly ICurrentUserProvider _currentUser = currentUser
+        ?? throw new ArgumentNullException(nameof(currentUser));
+    private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor
+        ?? throw new ArgumentNullException(nameof(httpContextAccessor));
+    private readonly IUserActionRepository _userActionRepository = userActionRepository
+        ?? throw new ArgumentNullException(nameof(userActionRepository));
 
     public async Task RecordActionAsync()
     {
-        var httpContext =
-            _httpContextAccessor.HttpContext
+        var httpContext = _httpContextAccessor.HttpContext
             ?? throw new InvalidOperationException("No active HttpContext found.");
 
         var request = httpContext.Request;
-
-        var userId = _currentUser.UserId;
-
-        if (userId is null)
-        {
-            logger.LogInformation("No current user ID found");
-            return;
-        }
 
         var requestedUrl = $"{request.Path}{request.QueryString}";
 
@@ -66,13 +57,21 @@ public class UserActionTrackingService(
 
         httpContext.Items[UserActionIdConstants.HttpContextItemKey] = userActionId;
 
+        int? establishmentId = (await _currentUser.GetUserEstablishmentAsync()).Id;
+        int? matEstablishmentId = null;
+        if (_currentUser.IsTrust)
+        {
+            establishmentId = (await _currentUser.GetFocusedSchoolAsync())?.EstablishmentId;
+            matEstablishmentId = (await _currentUser.GetUserEstablishmentAsync()).Id;
+        }
+
         var userAction = new UserActionEntity
         {
             Id = userActionId,
             SessionId = _currentUser.SessionId,
-            UserId = userId.Value,
-            EstablishmentId = await _currentUser.GetActiveEstablishmentIdAsync(),
-            MatEstablishmentId = _currentUser.IsGroup ? _currentUser.UserOrganisationId : null,
+            UserId = currentUser.UserId,
+            EstablishmentId = establishmentId,
+            MatEstablishmentId = matEstablishmentId,
             RequestedUrl = requestedUrl,
         };
 

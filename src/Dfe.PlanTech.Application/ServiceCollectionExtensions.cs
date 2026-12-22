@@ -6,11 +6,8 @@ using Dfe.PlanTech.Application.Services;
 using Dfe.PlanTech.Application.Services.Interfaces;
 using Dfe.PlanTech.Application.Workflows;
 using Dfe.PlanTech.Application.Workflows.Interfaces;
-using Dfe.PlanTech.Core.Configuration;
-using Dfe.PlanTech.Core.Constants;
 using Dfe.PlanTech.Core.Contentful.Interfaces;
 using Dfe.PlanTech.Core.Contentful.Rendering;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Dfe.PlanTech.Application;
@@ -18,26 +15,28 @@ namespace Dfe.PlanTech.Application;
 [ExcludeFromCodeCoverage]
 public static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddApplicationServices(this IServiceCollection services)
-    {
-        return services
-            .AddScoped<IContentfulService, ContentfulService>()
-            .AddScoped<IEstablishmentService, EstablishmentService>()
-            .AddScoped<INotifyService, NotifyService>()
-            .AddScoped<IQuestionService, QuestionService>()
-            .AddScoped<IRecommendationService, RecommendationService>()
-            .AddScoped<ISubmissionService, SubmissionService>()
-            .AddScoped<IGroupService, GroupService>()
-            .AddScoped<IUserContentViewService, UserContentViewService>()
-            .AddScoped<IUserService, UserService>();
-    }
-
     public static IServiceCollection AddApplicationProviders(this IServiceCollection services)
     {
         return services
             .AddScoped<IBannerConditionsContextProvider, BannerConditionsContextProvider>()
             .AddScoped<IMicrocopyProvider, MicrocopyProvider>()
-            .AddScoped<IRedirectProvider, RedirectProvider>();
+            .AddSingleton<IRedirectProvider, RedirectProvider>(); // Note this is a singleton
+    }
+
+    public static IServiceCollection AddApplicationServices(this IServiceCollection services)
+    {
+        return services
+            .AddScoped<IContentfulService, ContentfulService>()
+            .AddScoped<IEstablishmentService, EstablishmentService>()
+            .AddScoped<IGiasService, GiasService>()
+            .AddScoped<INotifyService, NotifyService>()
+            .AddScoped<IQuestionService, QuestionService>()
+            .AddScoped<IRecommendationService, RecommendationService>()
+            .AddScoped<ISignInService, SignInService>()
+            .AddScoped<ISubmissionService, SubmissionService>()
+            .AddScoped<IGroupService, GroupService>()
+            .AddScoped<IUserContentViewService, UserContentViewService>()
+            .AddScoped<IUserService, UserService>();
     }
 
     public static IServiceCollection AddApplicationWorkflows(this IServiceCollection services)
@@ -45,6 +44,7 @@ public static class ServiceCollectionExtensions
         return services
             .AddScoped<IContentfulWorkflow, ContentfulWorkflow>()
             .AddScoped<IEstablishmentWorkflow, EstablishmentWorkflow>()
+            .AddScoped<IGiasWorkflow, GiasWorkflow>()
             .AddScoped<INotifyWorkflow, NotifyWorkflow>()
             .AddScoped<ISignInWorkflow, SignInWorkflow>()
             .AddScoped<IRecommendationWorkflow, RecommendationWorkflow>()
@@ -71,13 +71,6 @@ public static class ServiceCollectionExtensions
         }
 
         return services;
-    }
-
-    private static DfeSignInConfiguration GetDfeSignInConfig(IConfiguration configuration)
-    {
-        var config = new DfeSignInConfiguration();
-        configuration.GetRequiredSection(ConfigurationConstants.DfeSignIn).Bind(config);
-        return config;
     }
 
     private static Func<Type, bool> IsContentRenderer(Type contentRendererType) =>

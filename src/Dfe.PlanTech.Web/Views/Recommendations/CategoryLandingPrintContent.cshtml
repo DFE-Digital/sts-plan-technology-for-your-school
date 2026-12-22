@@ -2,7 +2,9 @@
 @inject ICurrentUserProvider CurrentUser
 
 @{
-    var schoolName = await CurrentUser.GetActiveEstablishmentNameAsync();
+
+    var focusedEstablishment = await CurrentUser.GetFocusedSchoolAsync();
+    var schoolName = focusedEstablishment?.Name ?? "Unknown establishment";
 
     if (Model.Category.Header.Text != null)
     {

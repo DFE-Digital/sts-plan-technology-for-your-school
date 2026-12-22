@@ -24,8 +24,6 @@ public class PagesViewBuilder(
     IOptions<ErrorPagesConfiguration> errorPages,
     IContentfulService contentfulService,
     ICurrentUserProvider currentUser,
-    IEstablishmentService establishmentService,
-    IGroupService groupService,
     INotifyService notifyService,
     ISubmissionService submissionService,
     IRecommendationService recommendationService
@@ -57,40 +55,17 @@ public class PagesViewBuilder(
             && page.InternalName?.Contains("topic start", StringComparison.OrdinalIgnoreCase)
                 == true;
 
+        var focusedSchool = await CurrentUser.GetFocusedSchoolAsync();
+
         var shouldRedirectToSchoolSelection =
             page.RequiresAuthorisation
-            && CurrentUser.UserOrganisationSelectsSchools
-            && CurrentUser.GroupSelectedSchoolUrn is null
-            && !isMatTopicStartPage;
+            && !isMatTopicStartPage
+            && CurrentUser.CanSelectSchools
+            && focusedSchool is null;
 
         if (shouldRedirectToSchoolSelection)
         {
             return controller.Redirect(UrlConstants.SelectASchoolPage);
-        }
-
-        // If the selected URN isn't valid (doesn't exist, isn't within the current user's trust, etc.), redirect them to the select a school page.
-        var hasSelectedASchool =
-            CurrentUser.UserOrganisationSelectsSchools
-            && CurrentUser.GroupSelectedSchoolUrn is not null;
-
-        if (hasSelectedASchool)
-        {
-            // Named `establishmentId`, but for a group (e.g. MAT) this is the internal PlanTech synthetic database ID for the group not the selected establishment.
-            var groupId = CurrentUser.UserOrganisationId
-                ?? throw new InvalidDataException(
-                    "User is a MAT user but does not have an organisation ID (for the group)"
-                );
-
-            var groupSchools = await groupService.GetGroupSchoolsAsync(groupId, true);
-
-            var selectedSchoolIsValid = groupSchools.Any(s =>
-                s.Urn.Equals(CurrentUser.GroupSelectedSchoolUrn)
-            );
-
-            if (!selectedSchoolIsValid)
-            {
-                return controller.Redirect(UrlConstants.SelectASchoolPage);
-            }
         }
 
         if (page.IsLandingPage == true)
@@ -118,12 +93,17 @@ public class PagesViewBuilder(
                     page.Title?.Text ?? page.Id
                 );
             }
+            else if (focusedSchool is null)
+            {
+                Logger.LogWarning(
+                    "Tried to display establishment on {PageTitle} but user does not have a focused school",
+                    page.Title?.Text ?? page.Id
+                );
+            }
             else
             {
-                viewModel.ActiveEstablishmentName =
-                    await CurrentUser.GetActiveEstablishmentNameAsync();
-                viewModel.ActiveEstablishmentUrn =
-                    await CurrentUser.GetActiveEstablishmentUrnAsync();
+                viewModel.ActiveEstablishmentName = focusedSchool.Name;
+                viewModel.ActiveEstablishmentUrn = focusedSchool.Urn;
             }
         }
 
@@ -195,7 +175,7 @@ public class PagesViewBuilder(
 
         if (isMat)
         {
-            var matName = CurrentUser.UserOrganisationName
+            var matName = (await CurrentUser.GetUserEstablishmentAsync()).OrgName
                 ?? throw new InvalidDataException("Cannot send an email without a MAT name");
 
             var matNotifyResults = _notifyService.SendMatStandardEmail(
@@ -218,20 +198,17 @@ public class PagesViewBuilder(
             return HandleNotifyShareResults(controller, matNotifyResults, matReturnToModel);
         }
 
-        var establishmentName = await CurrentUser.GetActiveEstablishmentNameAsync()
-            ?? throw new InvalidDataException(
-                "Cannot send an email without an active establishment name"
-            );
-
-        var establishmentId = await GetActiveEstablishmentIdOrThrowException();
+        var focusedSchool = (await CurrentUser.GetFocusedSchoolAsync());
 
         var recommendationStatuses =
-            await _recommendationService.GetLatestRecommendationStatusesAsync(establishmentId);
+            await _recommendationService.GetLatestRecommendationStatusesAsync(
+                focusedSchool.EstablishmentId
+            );
 
         var sectionIds = category.Sections.Select(s => s.Id).ToList();
 
         var sectionStatuses = await _submissionService.GetSectionStatusesForSchoolAsync(
-            establishmentId,
+            focusedSchool.EstablishmentId,
             sectionIds
         );
 
@@ -241,7 +218,7 @@ public class PagesViewBuilder(
             sectionStatuses,
             recommendationStatuses,
             category.Header.Text,
-            establishmentName
+            focusedSchool.Name
         );
 
         var returnToModel = new ActionViewModel(
@@ -278,7 +255,7 @@ public class PagesViewBuilder(
             BeforeTitleContent = category.LandingPage?.BeforeTitleContent ?? [],
             Title = new ComponentTitleEntry(category.Header.Text),
             Category = category,
-            SectionName = controller.TempData["SectionName"] as string,
+            SectionName = controller.TempData[StatePassingMechanismConstants.SectionName] as string,
             SortOrder = controller.Request.Query["sort"],
             HasBanner = category.HasBanner,
             AfterContentContent = category.AfterContentContent,

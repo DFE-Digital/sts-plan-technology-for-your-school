@@ -1,4 +1,3 @@
-using System.Security.Authentication;
 using System.Text.Json;
 using Dfe.PlanTech.Application.Providers.Interfaces;
 using Dfe.PlanTech.Application.Services.Interfaces;
@@ -20,45 +19,12 @@ public class BaseViewBuilder(
 )
 {
     protected readonly ILogger<BaseViewBuilder> Logger = logger;
-    protected IContentfulService ContentfulService =
-        contentfulService ?? throw new ArgumentNullException(nameof(contentfulService));
-    protected ICurrentUserProvider CurrentUser =
-        currentUser ?? throw new ArgumentNullException(nameof(currentUser));
+    protected IContentfulService ContentfulService = contentfulService
+        ?? throw new ArgumentNullException(nameof(contentfulService));
+    protected ICurrentUserProvider CurrentUser = currentUser
+        ?? throw new ArgumentNullException(nameof(currentUser));
 
     protected const string ShareByEmailViewName = "~/Views/Shared/Email/ShareByEmail.cshtml";
-
-    protected string GetDsiReferenceOrThrowException()
-    {
-        return CurrentUser.DsiReference
-            ?? throw new AuthenticationException("User is not authenticated");
-    }
-
-    protected int GetUserIdOrThrowException()
-    {
-        return CurrentUser.UserId ?? throw new AuthenticationException("User is not authenticated");
-    }
-
-    /// <summary>
-    ///
-    /// </summary>
-    /// <returns>The PlanTech database ID for the user's organisation (e.g. establishment, or establishment group)</returns>
-    /// <exception cref="InvalidDataException"></exception>
-    protected int GetUserOrganisationIdOrThrowException()
-    {
-        return CurrentUser.UserOrganisationId
-            ?? throw new InvalidDataException(nameof(CurrentUser.UserOrganisationId));
-    }
-
-    /// <summary>
-    ///
-    /// </summary>
-    /// <returns>The PlanTech database ID for the selected establishment (e.g. an establishment that a MAT user has selected)</returns>
-    /// <exception cref="InvalidDataException"></exception>
-    protected async Task<int> GetActiveEstablishmentIdOrThrowException()
-    {
-        return await CurrentUser.GetActiveEstablishmentIdAsync()
-            ?? throw new InvalidDataException(nameof(CurrentUser.GetActiveEstablishmentIdAsync));
-    }
 
     protected static ShareByEmailViewModel BuildShareByEmailViewModel(
         string controllerName,
@@ -88,6 +54,15 @@ public class BaseViewBuilder(
             InputModel = inputModel,
             IsMat = isMat,
         };
+    }
+
+    protected async Task<List<SelectedEstablishmentDataModel>> GetFocusedOrSelectedSchoolsAsync()
+    {
+        var focusedEstablishment = await CurrentUser.GetFocusedSchoolAsync();
+
+        return CurrentUser.CanSelectSchools && focusedEstablishment is null
+            ? CurrentUser.GetSelectedSchools()!
+            : [focusedEstablishment!];
     }
 
     protected static RedirectToActionResult HandleNotifyShareResults(

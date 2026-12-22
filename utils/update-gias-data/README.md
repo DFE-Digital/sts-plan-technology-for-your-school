@@ -42,7 +42,7 @@ To run the data-updater locally:
    [Running without Make](#running-without-make).
 
    ```bash
-   cdutils/update-gias-data
+   cd utils/update-gias-data
    make setup
    ```
 

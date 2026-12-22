@@ -11,14 +11,14 @@ public interface IEstablishmentRecommendationHistoryRepository
 
     Task<
         IEnumerable<EstablishmentRecommendationHistoryEntity>
-    > GetRecommendationHistoryByEstablishmentIdAndRecommendationIdAsync(
+    > GetRecommendationHistoryByEstablishmentIdAndRecommendationRefAsync(
         int establishmentId,
-        int recommendationId
+        string recommendationRef
     );
 
     Task<EstablishmentRecommendationHistoryEntity?> GetLatestRecommendationHistoryAsync(
         int establishmentId,
-        int recommendationId
+        string recommendationRef
     );
 
     Task CreateRecommendationHistoriesAsync(
@@ -27,7 +27,7 @@ public interface IEstablishmentRecommendationHistoryRepository
         int userId,
         IEnumerable<RecommendationEntity> recommendations,
         IDictionary<string, int> recommendationRefsToResponseIds,
-        IDictionary<string, RecommendationStatus> answerStatuses
+        IDictionary<string, RecommendationStatus> recommendationStatuses
     );
 
     Task UpdateRecommendationStatusAsync(
@@ -42,14 +42,14 @@ public interface IEstablishmentRecommendationHistoryRepository
 
     Task<
         List<(EstablishmentEntity Establishment, EstablishmentRecommendationHistoryEntity? History)>
-    > GetLatestGroupRecommendationHistoryByRecommendationIdAsync(
+    > GetLatestGroupRecommendationHistoryByRecommendationRefAsync(
         int establishmentId,
-        int recommendationId
+        string recommendationRef
     );
 
     Task<List<EstablishmentRecommendationHistoryEntity>> GetLatestRecommendationHistoriesAsync(
         IEnumerable<int> establishmentIds,
-        int recommendationId
+        string recommendationRef
     );
 
     Task CreateRecommendationHistoriesAsync(

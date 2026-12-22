@@ -1,3 +1,4 @@
+using Dfe.PlanTech.Application.Providers.Interfaces;
 using Dfe.PlanTech.Web.Controllers;
 using Dfe.PlanTech.Web.ViewBuilders.Interfaces;
 using Dfe.PlanTech.Web.ViewModels.Inputs;
@@ -10,6 +11,7 @@ namespace Dfe.PlanTech.Web.UnitTests.Controllers
     public class QuestionsControllerTests
     {
         private readonly QuestionsController _controller;
+        private readonly ICurrentUserProvider _currentUser = Substitute.For<ICurrentUserProvider>();
         private readonly IQuestionsViewBuilder _viewBuilder =
             Substitute.For<IQuestionsViewBuilder>();
         private readonly ILogger<QuestionsController> _logger = Substitute.For<
@@ -18,7 +20,7 @@ namespace Dfe.PlanTech.Web.UnitTests.Controllers
 
         public QuestionsControllerTests()
         {
-            _controller = new QuestionsController(_logger, _viewBuilder);
+            _controller = new QuestionsController(_logger, _currentUser, _viewBuilder);
         }
 
         [Fact]
@@ -29,12 +31,7 @@ namespace Dfe.PlanTech.Web.UnitTests.Controllers
             var questionSlug = "question";
 
             _viewBuilder
-                .RouteBySlugAndQuestionAsync(
-                    _controller,
-                    categorySlug,
-                    sectionSlug,
-                    questionSlug
-                )
+                .RouteBySlugAndQuestionAsync(_controller, categorySlug, sectionSlug, questionSlug)
                 .Returns(new OkResult());
 
             var result = await _controller.GetQuestionBySlug(
@@ -45,12 +42,7 @@ namespace Dfe.PlanTech.Web.UnitTests.Controllers
 
             await _viewBuilder
                 .Received(1)
-                .RouteBySlugAndQuestionAsync(
-                    _controller,
-                    categorySlug,
-                    sectionSlug,
-                    questionSlug
-                );
+                .RouteBySlugAndQuestionAsync(_controller, categorySlug, sectionSlug, questionSlug);
             Assert.IsType<OkResult>(result);
         }
 
@@ -137,6 +129,7 @@ namespace Dfe.PlanTech.Web.UnitTests.Controllers
                     sectionSlug,
                     questionSlug
                 );
+            await _currentUser.Received(1).SetSelectedSchoolsAsync(answerViewModel);
             Assert.IsType<OkResult>(result);
         }
 
@@ -159,12 +152,20 @@ namespace Dfe.PlanTech.Web.UnitTests.Controllers
         }
 
         [Fact]
+        public void Constructor_WithNullCurrentUserProvider_ThrowsArgumentNullException()
+        {
+            var exception = Assert.Throws<ArgumentNullException>(() =>
+                new QuestionsController(_logger, null!, _viewBuilder)
+            );
+
+            Assert.Equal("currentUser", exception.ParamName);
+        }
+
+        [Fact]
         public void Constructor_WithNullQuestionsViewBuilder_ThrowsArgumentNullException()
         {
-            var logger = Substitute.For<ILogger<QuestionsController>>();
-
             var exception = Assert.Throws<ArgumentNullException>(() =>
-                new QuestionsController(logger, null!)
+                new QuestionsController(_logger, _currentUser, null!)
             );
 
             Assert.Equal("questionsViewBuilder", exception.ParamName);

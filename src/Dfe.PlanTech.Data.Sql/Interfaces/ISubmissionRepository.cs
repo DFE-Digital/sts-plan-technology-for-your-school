@@ -32,7 +32,7 @@ public interface ISubmissionRepository
 
     Task SetSubmissionDeletedAsync(int establishmentId, string sectionId);
 
-    Task<List<SubmissionEntity>> GetLatestEstablishmentsCompletedSubmissionsBySectionsAsync(
+    Task<List<SubmissionEntity>> GetEstablishmentsLatestCompletedSubmissionsBySectionsAsync(
         IEnumerable<int> establishmentIds
     );
 

@@ -12,11 +12,11 @@ public class SubmissionRepository(
     IUserActionIdProvider userActionIdProvider
 ) : ISubmissionRepository
 {
-    protected readonly PlanTechDbContext _db =
-        dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+    protected readonly PlanTechDbContext _db = dbContext
+        ?? throw new ArgumentNullException(nameof(dbContext));
 
-    private readonly IUserActionIdProvider _userActionIdProvider =
-        userActionIdProvider ?? throw new ArgumentNullException(nameof(userActionIdProvider));
+    private readonly IUserActionIdProvider _userActionIdProvider = userActionIdProvider
+        ?? throw new ArgumentNullException(nameof(userActionIdProvider));
 
     public async Task<SubmissionEntity> CloneSubmission(SubmissionEntity? existingSubmission)
     {
@@ -155,8 +155,7 @@ public class SubmissionRepository(
         int submissionId
     )
     {
-        var submission =
-            await GetSubmissionByIdAsync(submissionId)
+        var submission = await GetSubmissionByIdAsync(submissionId)
             ?? throw new InvalidOperationException(
                 $"Could not find submission with ID '{submissionId}'"
             );
@@ -195,8 +194,7 @@ public class SubmissionRepository(
             statuses: [SubmissionStatus.InProgress, SubmissionStatus.Inaccessible]
         );
 
-        var submission =
-            await query.FirstOrDefaultAsync()
+        var submission = await query.FirstOrDefaultAsync()
             ?? throw new InvalidOperationException(
                 $"Submission not found for establishment ID '{establishmentId}' and section ID '{sectionId}'"
             );
@@ -360,8 +358,8 @@ public class SubmissionRepository(
                     SectionId = sectionId,
                     Status = currentSubmission?.Status ?? SubmissionStatus.NotStarted,
                     DateCreated = currentSubmission?.DateCreated ?? DateTime.UtcNow,
-                    DateUpdated =
-                        currentSubmission?.DateLastUpdated ?? currentSubmission?.DateCreated,
+                    DateUpdated = currentSubmission?.DateLastUpdated
+                        ?? currentSubmission?.DateCreated,
                     LastCompletionDate = lastCompleteSubmission?.DateCompleted,
                     CreatedUserActionId = currentSubmission?.CreatedUserActionId,
                     LastUpdatedUserActionId = currentSubmission?.LastUpdatedUserActionId,
@@ -460,9 +458,9 @@ public class SubmissionRepository(
 
     public async Task<
         List<SubmissionEntity>
-    > GetLatestEstablishmentsCompletedSubmissionsBySectionsAsync(IEnumerable<int> establishmentIds)
+    > GetEstablishmentsLatestCompletedSubmissionsBySectionsAsync(IEnumerable<int> establishmentIds)
     {
-        var establishmentIdList = establishmentIds.Distinct().ToList();
+        var establishmentIdList = establishmentIds.Distinct().ToArray();
 
         var results = await _db
             .Submissions.Include(s => s.Establishment)

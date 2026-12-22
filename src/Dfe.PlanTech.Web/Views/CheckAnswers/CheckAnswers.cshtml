@@ -1,16 +1,19 @@
 @using Dfe.PlanTech.Application.Providers.Interfaces
+@inject ICurrentUserProvider CurrentUser
 @inject IMicrocopyProvider Microcopy
 @model ReviewAnswersViewModel
 
 @{
     ViewData[StatePassingMechanismConstants.Title] = "Check your answers";
+
+    var sessionSchoolsJson = await CurrentUser.GetSelectedSchoolsJson();
 }
 
 @section NavButton {
     @{
         await Html.RenderPartialAsync("BackButton");
 
-        @if (Model.IsMatBulkAssessment)
+        @if (Model.IsMultiSchoolAssessment)
         {
             var schoolLabel =
                 Model.SelectedSchoolCount == 1
@@ -96,8 +99,11 @@
 
     <form asp-controller="@nameof(ReviewAnswersController).GetControllerNameSlug()"
           asp-action="@nameof(ReviewAnswersController.ConfirmCheckAnswers)"
+          asp-route-categorySlug="@Model.CategorySlug"
+          asp-route-sectionSlug="@Model.SectionSlug"
           method="post"
           class="noprint">
+
         <input type="hidden"
                name="submissionId"
                value="@Model.SubmissionId" />
@@ -111,10 +117,10 @@
                value="@Model.SectionSlug" />
 
         <input type="hidden"
-               name="sectionName"
-               value="@Model.SectionName" />
+               name="SessionSchoolsJson"
+               value="@sessionSchoolsJson" />
 
-        @if (Model.IsMatMultiSchoolAssessment == true)
+        @if (Model.IsMultiSchoolAssessment == true)
         {
             var isSingleSchool = Model.SelectedSchoolCount == 1;
             var assessmentText = isSingleSchool ? "self-assessment" : "self-assessments";

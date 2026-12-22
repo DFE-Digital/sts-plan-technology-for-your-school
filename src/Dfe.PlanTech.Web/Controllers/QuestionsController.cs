@@ -1,3 +1,4 @@
+using Dfe.PlanTech.Application.Providers.Interfaces;
 using Dfe.PlanTech.Web.Attributes;
 using Dfe.PlanTech.Web.ViewBuilders.Interfaces;
 using Dfe.PlanTech.Web.ViewModels.Inputs;
@@ -16,15 +17,18 @@ public class QuestionsController : BaseController<QuestionsController>
     public const string GetContinueSelfAssessmentAction = "GetContinueSelfAssessmentPage";
 
     private readonly IQuestionsViewBuilder _questionsViewBuilder;
+    private readonly ICurrentUserProvider _currentUser;
 
     public QuestionsController(
         ILogger<QuestionsController> logger,
+        ICurrentUserProvider currentUser,
         IQuestionsViewBuilder questionsViewBuilder
     )
         : base(logger)
     {
-        _questionsViewBuilder =
-            questionsViewBuilder ?? throw new ArgumentNullException(nameof(questionsViewBuilder));
+        _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
+        _questionsViewBuilder = questionsViewBuilder
+            ?? throw new ArgumentNullException(nameof(questionsViewBuilder));
     }
 
     [HttpGet(
@@ -152,6 +156,8 @@ public class QuestionsController : BaseController<QuestionsController>
         SubmitAnswerInputViewModel answerViewModel
     )
     {
+        await _currentUser.SetSelectedSchoolsAsync(answerViewModel);
+
         return await _questionsViewBuilder.SubmitAnswerAndRedirect(
             this,
             answerViewModel,

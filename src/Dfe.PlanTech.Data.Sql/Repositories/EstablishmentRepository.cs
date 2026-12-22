@@ -8,8 +8,8 @@ namespace Dfe.PlanTech.Data.Sql.Repositories;
 
 public class EstablishmentRepository(PlanTechDbContext dbContext) : IEstablishmentRepository
 {
-    protected readonly PlanTechDbContext _db =
-        dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+    protected readonly PlanTechDbContext _db = dbContext
+        ?? throw new ArgumentNullException(nameof(dbContext));
 
     public async Task<EstablishmentEntity> CreateEstablishmentFromModelAsync(
         EstablishmentModel model
@@ -17,18 +17,41 @@ public class EstablishmentRepository(PlanTechDbContext dbContext) : IEstablishme
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        var establishmentEntity = new EstablishmentEntity()
-        {
-            EstablishmentRef = model.Reference,
-            EstablishmentType = model.Type?.Name,
-            OrgName = model.Name,
-            GroupUid = model.GroupUid, // TODO: Consider getting it from `uid` instead, noting that `GroupUid` is populated from `uid`
-        };
+        var establishments = await CreateEstablishmentsFromModelsAsync([model]);
+        return establishments.Single();
+    }
 
-        await _db.Establishments.AddAsync(establishmentEntity);
+    public async Task<List<EstablishmentEntity>> CreateEstablishmentsFromModelsAsync(
+        IEnumerable<EstablishmentModel> models
+    )
+    {
+        // Materialise now: a lazy Select would build new, unsaved entities on each enumeration.
+        var establishmentEntities = models
+            .Select(model => new EstablishmentEntity
+            {
+                EstablishmentRef = model.Reference,
+                EstablishmentType = model.Type?.Name,
+                OrgName = model.Name,
+                GroupUid = model.GroupUid, // TODO: Consider getting it from `uid` instead, noting that `GroupUid` is populated from `uid`
+            })
+            .ToList();
+
+        await _db.Establishments.AddRangeAsync(establishmentEntities);
         await _db.SaveChangesAsync();
 
-        return establishmentEntity;
+        return establishmentEntities;
+    }
+
+    public async Task<EstablishmentEntity?> GetEstablishmentByIdAsync(int establishmentId) =>
+        await _db.Establishments.FindAsync(establishmentId);
+
+    public Task<List<EstablishmentEntity>> GetEstablishmentsByIdsAsync(
+        IEnumerable<int> establishmentIds
+    )
+    {
+        return GetEstablishmentsByAsync(establishment =>
+            establishmentIds.Contains(establishment.Id)
+        );
     }
 
     public async Task<EstablishmentEntity?> GetEstablishmentByReferenceAsync(
@@ -41,16 +64,14 @@ public class EstablishmentRepository(PlanTechDbContext dbContext) : IEstablishme
         return establishments.FirstOrDefault();
     }
 
-    public async Task<EstablishmentEntity?> GetEstablishmentByIdAsync(int establishmentId) =>
-        await _db.Establishments.FindAsync(establishmentId);
-
-    public Task<List<EstablishmentEntity>> GetEstablishmentsByReferencesAsync(
+    public async Task<List<EstablishmentEntity>> GetEstablishmentsByReferencesAsync(
         IEnumerable<string> establishmentReferences
     )
     {
-        return GetEstablishmentsByAsync(establishment =>
+        var establishments = await GetEstablishmentsByAsync(establishment =>
             establishmentReferences.Contains(establishment.EstablishmentRef)
         );
+        return establishments;
     }
 
     public Task<List<EstablishmentEntity>> GetEstablishmentsByAsync(

@@ -1,3 +1,4 @@
+@inject ICurrentUserProvider CurrentUser
 @inject IMicrocopyProvider Microcopy
 @model GroupsSelectStatusToUpdateViewModel
 @{
@@ -7,11 +8,14 @@
     var categorySlug = Model.CategorySlug;
     var sectionSlug = Model.SectionSlug;
     var backLinkHref = $"/trust/{categorySlug}/{sectionSlug}/{recommendation.Slug}/{UrlConstants.GroupsSelectSchoolsToUpdateStatusSlug}";
-    var schoolCount = @Model.SelectedSchoolsRefs!.Count;
+
+    var sessionSchoolsJson = await CurrentUser.GetSelectedSchoolsJson();
+
+    var schoolNames = CurrentUser.GetSelectedSchoolNames() ?? [];
 
     var dynamicValues = new Dictionary<string, string>()
     {
-        ["schoolCount"] = schoolCount.ToString()
+        ["schoolCount"] = schoolNames.Count.ToString()
     };
 }
 
@@ -25,14 +29,14 @@
             <span class="govuk-details__summary-text">
                 @{
                     var dropdownText = await Microcopy.GetTextByKeyAsync(
-                        ContentfulMicrocopyConstants.GroupsUpdateStatusSelectedSchoolsText,
-                        dynamicValues);
+                    ContentfulMicrocopyConstants.GroupsUpdateStatusSelectedSchoolsText,
+                    dynamicValues);
 
-                    if (schoolCount == 1)
+                    if (schoolNames.Count == 1)
                     {
                         dropdownText = dropdownText.Replace(
-                            "1 schools",
-                            "1 school"
+                        "1 schools",
+                        "1 school"
                         );
                     }
 
@@ -42,7 +46,7 @@
         </summary>
 
         <div class="govuk-details__text">
-            @foreach (var schoolName in Model.SelectedSchoolNames)
+            @foreach (var schoolName in schoolNames)
             {
                 <p class="govuk-body govuk-!-margin-bottom-0">
                     @schoolName
@@ -52,86 +56,84 @@
     </details>
 }
 
-<form asp-controller="Groups" asp-action="UpdateSelectedSchoolsStatus" asp-route-categorySlug="@categorySlug"
-      asp-route-sectionSlug="@sectionSlug" asp-route-recommendationSlug="@recommendation.Slug" method="post" novalidate>
+<form asp-controller="@nameof(GroupsController).GetControllerNameSlug()"
+      asp-action="@nameof(GroupsController.UpdateSelectedSchoolsStatus)"
+      asp-route-categorySlug="@categorySlug"
+      asp-route-sectionSlug="@sectionSlug"
+      asp-route-recommendationSlug="@recommendation.Slug"
+      method="post" novalidate>
 
-                <div class="recommendation-piece-content">
-                    <span class="govuk-caption-l">
-                        @Model.CurrentChunk.HeaderText
-                    </span>
-                </div>
-                <govuk-radios name="SelectedStatus">
-                    <govuk-radios-fieldset>
-                        <govuk-radios-fieldset-legend class="govuk-fieldset__legend--l">
-                            <h1 class="govuk-fieldset__heading govuk-!-margin-bottom-5 govuk-heading-xl">
-                                @await Microcopy.GetTextByKeyAsync(
-                                ContentfulMicrocopyConstants.GroupsSelectStatusHeader)
-                            </h1>
+    <input type="hidden"
+           name="SessionSchoolsJson"
+           value="@sessionSchoolsJson" />
 
-                        </govuk-radios-fieldset-legend>
-                        @if (!string.IsNullOrEmpty(Model.StatusErrorMessage))
-                        {
-                            <govuk-radios-error-message>
-                                @Model.StatusErrorMessage
-                            </govuk-radios-error-message>
-                        }
+    <div class="recommendation-piece-content">
+        <span class="govuk-caption-l">
+            @Model.CurrentChunk.HeaderText
+        </span>
+    </div>
+    <govuk-radios name="SelectedStatus">
+        <govuk-radios-fieldset>
+            <govuk-radios-fieldset-legend class="govuk-fieldset__legend--l">
+                <h1 class="govuk-fieldset__heading govuk-!-margin-bottom-5 govuk-heading-xl">
+                    @await Microcopy.GetTextByKeyAsync(
+                    ContentfulMicrocopyConstants.GroupsSelectStatusHeader)
+                </h1>
 
-                        @foreach (var option in Model.StatusOptions)
-                        {
-                            <govuk-radios-item value="@option.Key.ToString()"
-                                               checked="@(Model.SelectedStatusKey == option.Key)">
-                                @option.Value
-                            </govuk-radios-item>
-                        }
-                    </govuk-radios-fieldset>
-                </govuk-radios>
+            </govuk-radios-fieldset-legend>
+            @if (!string.IsNullOrEmpty(Model.StatusErrorMessage))
+            {
+                <govuk-radios-error-message>
+                    @Model.StatusErrorMessage
+                </govuk-radios-error-message>
+            }
 
-                <govuk-textarea name="Notes" rows="5">
-                    <govuk-textarea-label class="govuk-label--s">
-                        @await Microcopy.GetTextByKeyAsync(ContentfulMicrocopyConstants.SingleRecommendationCommentLabel)
-                    </govuk-textarea-label>
+            @foreach (var option in Model.StatusOptions)
+            {
+                <govuk-radios-item value="@option.Key.ToString()"
+                                   checked="@(Model.SelectedStatusKey == option.Key)">
+                    @option.Value
+                </govuk-radios-item>
+            }
+        </govuk-radios-fieldset>
+    </govuk-radios>
 
-                    <govuk-textarea-hint>
-                        @await Microcopy.GetTextByKeyAsync(ContentfulMicrocopyConstants.SingleRecommendationCommentHint)
-                    </govuk-textarea-hint>
-                </govuk-textarea>
+    <govuk-textarea name="Notes" rows="5">
+        <govuk-textarea-label class="govuk-label--s">
+            @await Microcopy.GetTextByKeyAsync(ContentfulMicrocopyConstants.SingleRecommendationCommentLabel)
+        </govuk-textarea-label>
 
-                <p>
-                    @{
-                        var preContinueText = await Microcopy.GetTextByKeyAsync(
-                            ContentfulMicrocopyConstants.GroupsSelectStatusPreContinueButtonText,
-                            dynamicValues);
+        <govuk-textarea-hint>
+            @await Microcopy.GetTextByKeyAsync(ContentfulMicrocopyConstants.SingleRecommendationCommentHint)
+        </govuk-textarea-hint>
+    </govuk-textarea>
 
-                        if (schoolCount == 1)
-                        {
-                            preContinueText = preContinueText.Replace(
-                                "1 schools",
-                                "1 school"
-                            );
-                        }
+    <p>
+        @{
+            var preContinueText = await Microcopy.GetTextByKeyAsync(
+            ContentfulMicrocopyConstants.GroupsSelectStatusPreContinueButtonText,
+            dynamicValues);
 
-                    }
-                    @preContinueText
-                </p>
+            if (schoolNames.Count == 1)
+            {
+                preContinueText = preContinueText.Replace(
+                "1 schools",
+                "1 school"
+                );
+            }
 
-                <ul class="govuk-list govuk-list--bullet">
-                    @foreach (var school in Model.SelectedSchoolNames)
-                    {
-                        <li>@school</li>
-                    }
-                </ul>
+        }
+        @preContinueText
+    </p>
 
-                @if (Model.SelectedSchoolsRefs != null)
-                {
-                    foreach (var schoolRef in Model.SelectedSchoolsRefs)
-                    {
-                        <input type="hidden"
-                               name="SelectedSchoolsRefs"
-                               value="@schoolRef"/>
-                    }
-                }
+    <ul class="govuk-list govuk-list--bullet">
+        @foreach (var school in schoolNames)
+        {
+            <li>@school</li>
+        }
+    </ul>
 
-                <govuk-button type="submit" prevent-double-click="true">
+    <govuk-button type="submit" prevent-double-click="true">
         @await Microcopy.GetTextByKeyAsync(ContentfulMicrocopyConstants.GroupsSelectStatusContinue)
-                </govuk-button>
-            </form>
+    </govuk-button>
+</form>

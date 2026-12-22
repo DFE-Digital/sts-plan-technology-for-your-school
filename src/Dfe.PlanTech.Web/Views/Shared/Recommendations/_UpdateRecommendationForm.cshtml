@@ -1,3 +1,4 @@
+@inject ICurrentUserProvider CurrentUser
 @inject IMicrocopyProvider Microcopy
 @model UpdateRecommendationViewModel
 
@@ -5,13 +6,19 @@
     var recommendation = Model.CurrentChunk;
     var categorySlug = Model.CategorySlug;
     var sectionSlug = Model.SectionSlug;
+
+    var sessionSchoolsJson = await CurrentUser.GetSelectedSchoolsJson();
 }
 
-<form asp-controller="@nameof(RecommendationsController).Replace("Controller", "")"
+<form asp-controller="@nameof(RecommendationsController).GetControllerNameSlug()"
       asp-action="@nameof(RecommendationsController.UpdateRecommendationStatus)"
       asp-route-categorySlug="@categorySlug"
       asp-route-sectionSlug="@sectionSlug"
       asp-route-chunkSlug="@recommendation.Slug">
+
+    <input type="hidden"
+           name="SessionSchoolsJson"
+           value="@sessionSchoolsJson" />
 
     <govuk-radios name="SelectedStatus">
         <govuk-radios-fieldset>

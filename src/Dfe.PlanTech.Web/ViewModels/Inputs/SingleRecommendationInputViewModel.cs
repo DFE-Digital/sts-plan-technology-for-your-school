@@ -5,7 +5,7 @@ using Dfe.PlanTech.Core.Models;
 
 namespace Dfe.PlanTech.Web.ViewModels.Inputs;
 
-public class SingleRecommendationInputViewModel : IValidatableObject
+public class SingleRecommendationInputViewModel : FocusedAndSelectedSchoolsModel, IValidatableObject
 {
     public string? SelectedStatus { get; set; } = string.Empty;
 

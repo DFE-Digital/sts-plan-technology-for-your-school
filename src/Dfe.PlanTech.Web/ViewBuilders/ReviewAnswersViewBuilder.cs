@@ -17,14 +17,11 @@ public class ReviewAnswersViewBuilder(
     ILogger<ReviewAnswersViewBuilder> logger,
     IContentfulService contentfulService,
     ICurrentUserProvider currentUser,
-    ISubmissionService submissionService,
-    IMatEstablishmentProvider matEstablishmentProvider
+    ISubmissionService submissionService
 ) : BaseViewBuilder(logger, contentfulService, currentUser), IReviewAnswersViewBuilder
 {
     private readonly ISubmissionService _submissionService = submissionService
         ?? throw new ArgumentNullException(nameof(submissionService));
-    private readonly IMatEstablishmentProvider _matEstablishmentProvider = matEstablishmentProvider
-        ?? throw new ArgumentNullException(nameof(matEstablishmentProvider));
 
     public const string ViewAnswersViewName = "~/Views/ViewAnswers/ViewAnswers.cshtml";
     public const string CheckAnswersViewName = "~/Views/CheckAnswers/CheckAnswers.cshtml";
@@ -38,7 +35,7 @@ public class ReviewAnswersViewBuilder(
         string? errorMessage = null
     )
     {
-        var establishmentId = await GetRoutingEstablishmentId();
+        var establishmentId = (await GetFocusedOrSelectedSchoolsAsync()).First().EstablishmentId;
 
         var section = await ContentfulService.GetSectionBySlugAsync(sectionSlug)
             ?? throw new ContentfulDataUnavailableException(
@@ -50,6 +47,7 @@ public class ReviewAnswersViewBuilder(
             section,
             status: SubmissionStatus.InProgress
         );
+
         ReviewAnswersViewModel viewModel;
 
         switch (submissionRoutingData.Status)
@@ -84,7 +82,8 @@ public class ReviewAnswersViewBuilder(
         string? errorMessage = null
     )
     {
-        var establishmentId = await GetRoutingEstablishmentId();
+        var establishmentId = (await GetFocusedOrSelectedSchoolsAsync()).First().EstablishmentId;
+
         var section = await ContentfulService.GetSectionBySlugAsync(sectionSlug)
             ?? throw new ContentfulDataUnavailableException(
                 $"Could not find section for slug {sectionSlug}"
@@ -134,61 +133,49 @@ public class ReviewAnswersViewBuilder(
     public async Task<IActionResult> ConfirmCheckAnswers(
         Controller controller,
         string categorySlug,
-        string sectionSlug,
-        string sectionName,
-        int submissionId
+        string sectionSlug
     )
     {
+        int submissionId = 0;
+        var section = await ContentfulService.GetSectionBySlugAsync(sectionSlug)
+            ?? throw new ContentfulDataUnavailableException(
+                $"Could not find section for slug {sectionSlug}"
+            );
+
         try
         {
-            var establishmentId = await GetActiveEstablishmentIdOrThrowException();
-            var isGroupUser = CurrentUser.IsMat || CurrentUser.IsSatOrSSat;
-            var groupEstablishmentId = isGroupUser ? CurrentUser.UserOrganisationId : null;
-            var userId = GetUserIdOrThrowException();
+            var selectedEstablishments = await GetFocusedOrSelectedSchoolsAsync();
+            var selectedEstablishmentIds = selectedEstablishments
+                .Select(s => s.EstablishmentId)
+                .ToList();
 
-            var section = await ContentfulService.GetSectionBySlugAsync(sectionSlug)
-                ?? throw new ContentfulDataUnavailableException(
-                    $"Could not find section for slug {sectionSlug}"
+            if (selectedEstablishmentIds.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    "User attempted to confirm answers but does not have any schools selected"
                 );
-
-            var selectedEstablishmentIds = isGroupUser
-                ? _matEstablishmentProvider.GetSelectedEstablishmentIdsFromSession()
-                : [];
-
-            if (selectedEstablishmentIds.Count > 0)
-            {
-                foreach (var selectedEstablishmentId in selectedEstablishmentIds)
-                {
-                    var submissionModel =
-                        await _submissionService.GetLatestSubmissionResponsesModel(
-                            selectedEstablishmentId,
-                            section,
-                            SubmissionStatus.InProgress
-                        );
-
-                    if (submissionModel is null)
-                    {
-                        throw new InvalidOperationException(
-                            $"Could not find an in-progress submission for establishment {selectedEstablishmentId}"
-                        );
-                    }
-
-                    await _submissionService.ConfirmCheckAnswersAndCreateRecommendationHistoriesAsync(
-                        selectedEstablishmentId,
-                        groupEstablishmentId,
-                        submissionModel.SubmissionId,
-                        userId,
-                        section
-                    );
-                }
             }
-            else
+
+            var userEstablishmentId = (await CurrentUser.GetUserEstablishmentAsync()).Id;
+
+            foreach (var establishmentId in selectedEstablishmentIds)
             {
+                var submissionModel = await _submissionService.GetLatestSubmissionResponsesModel(
+                    establishmentId,
+                    section,
+                    SubmissionStatus.InProgress
+                )
+                    ?? throw new InvalidOperationException(
+                        $"Could not find an in-progress submission for establishment {establishmentId}"
+                    );
+
+                submissionId = submissionModel.SubmissionId;
+
                 await _submissionService.ConfirmCheckAnswersAndCreateRecommendationHistoriesAsync(
                     establishmentId,
-                    groupEstablishmentId,
-                    submissionId,
-                    userId,
+                    userEstablishmentId == establishmentId ? null : userEstablishmentId,
+                    submissionModel.SubmissionId,
+                    CurrentUser.UserId,
                     section
                 );
             }
@@ -205,10 +192,11 @@ public class ReviewAnswersViewBuilder(
             return controller.RedirectToCheckAnswers(categorySlug, sectionSlug);
         }
 
-        controller.TempData[StatePassingMechanismConstants.SectionName] = sectionName;
+        controller.TempData[StatePassingMechanismConstants.SectionName] = section.Name;
 
+        var focusedEstablishment = await CurrentUser.GetFocusedSchoolAsync();
         //Check to be removed when we have sorted routing of new pages
-        if (CurrentUser.IsMat)
+        if (CurrentUser.IsMat && focusedEstablishment is null)
         {
             return controller.RedirectToTrustSelfAssessmentSummary(categorySlug, sectionSlug);
         }
@@ -310,22 +298,6 @@ public class ReviewAnswersViewBuilder(
         );
     }
 
-    private async Task<int> GetRoutingEstablishmentId()
-    {
-        var activeEstablishmentId = await GetActiveEstablishmentIdOrThrowException();
-
-        if (!CurrentUser.IsMat)
-        {
-            return activeEstablishmentId;
-        }
-
-        var selectedEstablishmentId = _matEstablishmentProvider
-            .GetSelectedEstablishmentIdsFromSession()
-            .FirstOrDefault();
-
-        return selectedEstablishmentId > 0 ? selectedEstablishmentId : activeEstablishmentId;
-    }
-
     private async Task<ReviewAnswersViewModel> BuildViewModel(
         SubmissionRoutingDataModel routingData,
         string categorySlug,
@@ -347,9 +319,9 @@ public class ReviewAnswersViewBuilder(
             ? null
             : new SubmissionResponsesViewModel(routingData.Submission);
 
-        var selectedSchoolNames = await _matEstablishmentProvider.GetSelectedSchoolNamesAsync(
-            CurrentUser
-        );
+        var selectedSchoolNames = CurrentUser.CanSelectSchools
+            ? CurrentUser.GetSelectedSchoolNames()!
+            : [];
 
         var sectionId = routingData.QuestionnaireSection.Sys?.Id
             ?? throw new ContentfulDataUnavailableException(
@@ -367,8 +339,6 @@ public class ReviewAnswersViewBuilder(
                 $"Could not find category for section {sectionSlug}"
             );
 
-        var isMatBulkAssessment = _matEstablishmentProvider.IsBulkAssessment();
-
         return new ReviewAnswersViewModel
         {
             Title = new ComponentTitleEntry(pageTitle),
@@ -381,10 +351,7 @@ public class ReviewAnswersViewBuilder(
             SubmissionId = routingData.Submission?.SubmissionId,
             SubmissionResponses = submissionResponsesViewModel,
             ErrorMessage = errorMessage,
-            IsMatMultiSchoolAssessment = selectedSchoolNames.Count > 0,
-            IsMatBulkAssessment = isMatBulkAssessment,
-            SelectedSchoolCount = selectedSchoolNames.Count,
-            SelectedSchoolNames = selectedSchoolNames.ToList(),
+            SelectedSchoolNames = selectedSchoolNames,
         };
     }
 }

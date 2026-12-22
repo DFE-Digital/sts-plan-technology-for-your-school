@@ -1,6 +1,4 @@
 using Dfe.PlanTech.Application;
-using Dfe.PlanTech.Application.Providers;
-using Dfe.PlanTech.Application.Providers.Interfaces;
 using Dfe.PlanTech.Application.Services;
 using Dfe.PlanTech.Application.Services.Interfaces;
 using Dfe.PlanTech.Core.Extensions;
@@ -82,13 +80,18 @@ builder.Services.AddApplicationProviders().AddApplicationServices().AddApplicati
 
 builder.Services.AddHealthCheckServices(builder.Configuration, builder.Environment);
 
+builder.Services.AddScoped<ISession>(sp =>
+    sp.GetRequiredService<IHttpContextAccessor>().HttpContext?.Session
+    ?? throw new InvalidOperationException("There is no active HTTP session")
+);
+
 builder
     .Services.AddScoped<IUserActionIdProvider, UserActionIdProvider>()
-    .AddScoped<IMatEstablishmentProvider, MatEstablishmentProvider>()
-    .AddScoped<IUserActionTrackingService, UserActionTrackingService>()
-    .AddScoped<IMatEstablishmentProvider, MatEstablishmentProvider>();
+    .AddScoped<IUserActionTrackingService, UserActionTrackingService>();
 
 var app = builder.Build();
+
+app.UseSession();
 
 ContentComponentJsonExtensions.ValidateContentfulTypeMapping();
 
@@ -128,8 +131,6 @@ app.UseUserActionId();
 
 app.UseAuthentication();
 app.UseAuthorization();
-
-app.UseSession();
 
 app.MapHealthChecks("/health");
 app.MapControllerRoute(pattern: "{controller=Pages}/{action=GetByRoute}/{id?}", name: "default");

@@ -1,4 +1,5 @@
 using System.Security.Authentication;
+using System.Text.Json;
 using Dfe.PlanTech.Application.Providers.Interfaces;
 using Dfe.PlanTech.Application.Services.Interfaces;
 using Dfe.PlanTech.Core.Constants;
@@ -10,382 +11,451 @@ using Microsoft.Extensions.Logging;
 
 namespace Dfe.PlanTech.Application.Providers;
 
-public class CurrentUserProvider : ICurrentUserProvider
+public class CurrentUserProvider(
+    ILogger<CurrentUserProvider> logger,
+    IHttpContextAccessor contextAccessor,
+    IEstablishmentService establishmentService,
+    IGiasService giasService
+) : ICurrentUserProvider
 {
-    private readonly ILogger<CurrentUserProvider> _logger;
-    private readonly IHttpContextAccessor _contextAccessor;
-    private readonly IEstablishmentService _establishmentService;
-    private readonly IGroupService _groupService;
-    private readonly Lazy<Task<SqlEstablishmentDto?>> _selectedSchoolLazy;
+    private readonly ILogger<CurrentUserProvider> _logger = logger
+        ?? throw new ArgumentNullException(nameof(logger));
+    private readonly IHttpContextAccessor _contextAccessor = contextAccessor
+        ?? throw new ArgumentNullException(nameof(contextAccessor));
+    private readonly IEstablishmentService _establishmentService = establishmentService
+        ?? throw new ArgumentNullException(nameof(establishmentService));
+    private readonly IGiasService _giasService = giasService
+        ?? throw new ArgumentNullException(nameof(giasService));
 
-    public CurrentUserProvider(
-        IHttpContextAccessor contextAccessor,
-        IEstablishmentService establishmentService,
-        IGroupService groupService,
-        ILogger<CurrentUserProvider> logger
-    )
-    {
-        _contextAccessor = contextAccessor
-            ?? throw new ArgumentNullException(nameof(contextAccessor));
-        _establishmentService = establishmentService
-            ?? throw new ArgumentNullException(nameof(establishmentService));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _groupService = groupService ?? throw new ArgumentNullException(nameof(groupService));
-        _selectedSchoolLazy = new Lazy<Task<SqlEstablishmentDto?>>(() => LoadSelectedSchoolAsync());
-    }
-
-    public string? DsiReference =>
+    public string DsiReference =>
         GetStringFromClaim(ClaimConstants.NameIdentifier)
         ?? throw new AuthenticationException("User is not authenticated");
 
-    public string? Email =>
-        GetNameIdentifierFromClaim(ClaimConstants.VerifiedEmail)
-        ?? throw new AuthenticationException($"User's {nameof(Email)} is null");
+    public int? FocusedEstablishmentId =>
+        GetIntFromClaim(ClaimConstants.DB_FOCUSED_ESTABLISHMENT_ID);
 
-    public string? GroupSelectedSchoolUrn => GetGroupSelectedSchool()?.Urn;
+    public Guid? SessionId => GetGuidFromClaim(ClaimConstants.SessionId);
 
-    public string? GroupSelectedSchoolName => GetGroupSelectedSchool()?.Name; // TODO: understand how/if relates to `GetActiveEstablishmentNameAsync` and if we might be able/willing to remove `GroupSelectedSchoolName` (this is from the cookie, versus `GetActiveEstablishmentNameAsync` is from the database?)
+    public int? TrustEstablishmentId => GetIntFromClaim(ClaimConstants.DB_TRUST_ESTABLISHMENT_ID);
 
-    // Active Establishment methods - resolve to selected school for MAT users, otherwise Organisation
-    public async Task<string?> GetActiveEstablishmentNameAsync()
-    {
-        var selectedSchool = await _selectedSchoolLazy.Value;
-        return selectedSchool?.OrgName ?? Organisation?.Name;
-    }
+    public int UserEstablishmentId =>
+        GetIntFromClaim(ClaimConstants.DB_ESTABLISHMENT_ID)
+        ?? throw new AuthenticationException("User establishment ID missing from claims");
 
-    public async Task<int?> GetActiveEstablishmentIdAsync()
-    {
-        var selectedSchool = await _selectedSchoolLazy.Value;
-        return selectedSchool?.Id ?? GetIntFromClaim(ClaimConstants.DB_ESTABLISHMENT_ID);
-    }
+    public int UserId =>
+        GetIntFromClaim(ClaimConstants.DB_USER_ID)
+        ?? throw new AuthenticationException("User ID missing from claims");
 
-    public async Task<string?> GetActiveEstablishmentUrnAsync()
-    {
-        var selectedSchool = await _selectedSchoolLazy.Value;
-        return selectedSchool?.EstablishmentRef ?? Organisation?.Urn;
-    }
-
-    public string? GetActiveEstablishmentUkprn()
-    {
-        // Only fall back to Organisation if no school is selected (i.e., user is a direct establishment user)
-        // If a school is selected but doesn't have UKPRN, return null
-        if (GroupSelectedSchoolUrn != null)
-        {
-            return null; // Selected establishment doesn't have UKPRN in SqlEstablishmentDto
-        }
-        return Organisation?.Ukprn;
-    }
-
-    public string? GetActiveEstablishmentUid()
-    {
-        // Only fall back to Organisation if no school is selected (i.e., user is a direct establishment user)
-        // If a school is selected but doesn't have UID, return null
-        if (GroupSelectedSchoolUrn != null)
-        {
-            return null; // Selected establishment doesn't have UID in SqlEstablishmentDto
-        }
-        return Organisation?.Uid;
-    }
-
-    public Guid? GetActiveEstablishmentDsiId()
-    {
-        // Only fall back to Organisation if no school is selected (i.e., user is a direct establishment user)
-        // If a school is selected, we don't have the DSI ID for it
-        if (GroupSelectedSchoolUrn != null)
-        {
-            return null; // Selected establishment doesn't have DSI ID
-        }
-        return Organisation?.Id;
-    }
-
-    public string? GetActiveEstablishmentReference()
-    {
-        // Use the selected school URN if available (MAT user has selected a school)
-        // Otherwise fall back to the user's organisation reference
-        if (GroupSelectedSchoolUrn != null)
-        {
-            return GroupSelectedSchoolUrn;
-        }
-        return Organisation?.Reference;
-    }
-
-    // User Organisation properties - the organisation the currently logged in user is linked to (from OIDC claims)
-    // For direct establishment users, these match ActiveEstablishment properties
-    // For MAT users, these represent the MAT/group they belong to
-    public string? UserOrganisationName => Organisation?.Name;
-
-    // Note: `DB_ESTABLISHMENT_ID` is the ID of the logged in user's organisation, not the selected establishment
-    public int? UserOrganisationId => GetIntFromClaim(ClaimConstants.DB_ESTABLISHMENT_ID);
-
-    public string? UserOrganisationUrn => Organisation?.Urn;
-
-    public string? UserOrganisationUkprn => Organisation?.Ukprn;
-
-    public string? UserOrganisationUid => Organisation?.Uid;
-
-    public Guid? UserOrganisationDsiId => Organisation?.Id;
-
-    public string? UserOrganisationReference => Organisation?.Reference;
-
-    public string? UserOrganisationTypeName => Organisation?.Type?.Name;
-
-    public string? UserOrganisationCategoryName => Organisation?.Category?.Name;
-
-    public bool UserOrganisationSelectsSchools =>
-        Organisation?.Category?.Id != null
-        && DsiConstants.SelectASchoolOrganisationCategoryIds.Contains(Organisation.Category.Id);
-
-    public bool IsAuthenticated => GetIsAuthenticated();
-
-    public bool IsGroup =>
-        Organisation?.Category?.Id != null
-        && DsiConstants.GroupOrganisationCategoryIds.Contains(Organisation.Category.Id);
-
-    public bool IsMat =>
-        Organisation?.Category?.Id != null
-        && Organisation.Category.Id.Equals(DsiConstants.MatOrganisationCategoryId);
-
-    public bool IsSatOrSSat =>
-        Organisation?.Category?.Id != null
-        && DsiConstants.SatOrganisationCategoryIds.Contains(Organisation.Category.Id);
-
-    private EstablishmentModel? Organisation =>
+    // User Organisation - the organisation the currently logged in user is linked to (from OIDC claims)
+    // For school users, this is the establishmentId for the school
+    // For MAT users, this represents the MAT/group, not the selected establishment
+    public EstablishmentModel? DsiOrganisation =>
         _contextAccessor.HttpContext?.User.Claims.GetOrganisation();
 
-    public int? UserId => GetIntFromClaim(ClaimConstants.DB_USER_ID);
+    public bool IsAuthenticated =>
+        _contextAccessor.HttpContext?.User.GetAuthorisationStatus().IsAuthenticated == true;
 
-    public bool OrganisationCategoryIdMatchesAny(IEnumerable<string> categoryIds)
+    public bool IsSchool =>
+        OrganisationCategoryIdMatchesAny(DsiConstants.EstablishmentOrganisationCategoryIds);
+
+    public bool IsMat => OrganisationCategoryIdMatchesAny([DsiConstants.MatOrganisationCategoryId]);
+
+    public bool IsSatOrSSat =>
+        OrganisationCategoryIdMatchesAny(DsiConstants.SatOrganisationCategoryIds);
+
+    public bool IsTrust =>
+        OrganisationCategoryIdMatchesAny(DsiConstants.TrustOrganisationCategoryIds);
+
+    public bool CanSelectSchools =>
+        OrganisationCategoryIdMatchesAny(DsiConstants.SelectASchoolOrganisationCategoryIds);
+
+    public void ClearFocusedEstablishment()
     {
-        return Organisation?.Category?.Id != null && categoryIds.Contains(Organisation.Category.Id);
-    }
-
-    public Guid? SessionId =>
-        Guid.TryParse(GetNameIdentifierFromClaim(ClaimConstants.SessionId), out var sessionId)
-            ? sessionId
-            : null;
-
-    public bool IsInRole(string role) => _contextAccessor.HttpContext?.User.IsInRole(role) ?? false;
-
-    public void SetGroupSelectedSchool(string selectedSchoolUrn, string selectedSchoolName)
-    {
-        if (string.IsNullOrEmpty(selectedSchoolUrn) || string.IsNullOrEmpty(selectedSchoolName))
+        if (!CanSelectSchools)
         {
-            throw new InvalidDataException("No Urn/School name set for selection.");
-        }
-
-        var schoolData = new SelectedSchoolCookieDataModel
-        {
-            Urn = selectedSchoolUrn,
-            Name = selectedSchoolName,
-        };
-
-        var schoolDataJson = System.Text.Json.JsonSerializer.Serialize(schoolData);
-
-        _contextAccessor.HttpContext?.Response.Cookies.Delete(CookieConstants.SelectedSchool);
-
-        _contextAccessor.HttpContext?.Response.Cookies.Append(
-            CookieConstants.SelectedSchool,
-            schoolDataJson,
-            new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = true,
-                SameSite = SameSiteMode.Strict,
-            }
-        );
-    }
-
-    public (string Urn, string Name)? GetGroupSelectedSchool()
-    {
-        var httpContext = _contextAccessor.HttpContext;
-
-        if (
-            httpContext == null
-            || !httpContext.Request.Cookies.TryGetValue(
-                CookieConstants.SelectedSchool,
-                out var cookieValue
-            )
-            || string.IsNullOrWhiteSpace(cookieValue)
-        )
-        {
-            return null;
-        }
-
-        try
-        {
-            var school = System.Text.Json.JsonSerializer.Deserialize<SelectedSchoolCookieDataModel>(
-                cookieValue
+            throw new InvalidOperationException(
+                "Non-group user attempted to clear their focused school"
             );
-            if (
-                school != null
-                && !string.IsNullOrEmpty(school.Urn)
-                && !string.IsNullOrEmpty(school.Name)
-            )
-            {
-                return (school.Urn, school.Name);
-            }
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            return null;
         }
 
-        return null;
+        Session.ClearFocusedEstablishment();
     }
 
-    // Private instance method to load selected school asynchronously
-    private async Task<SqlEstablishmentDto?> LoadSelectedSchoolAsync()
+    /// <summary>
+    /// Get the focused establishment (usually a school) for the current user if set.
+    /// Users in establishments that can select schools can get null back, but for other
+    /// user types the function throws an exception if the value is null.
+    /// </summary>
+    /// <returns>The user's focused establishment, if set, otherwise null or an exception.</returns>
+    public async Task<SelectedEstablishmentDataModel?> GetFocusedSchoolAsync()
     {
-        var httpContext = _contextAccessor.HttpContext;
-
-        // Early return if user is not authenticated
         if (!IsAuthenticated)
         {
             return null;
         }
 
-        // Early return if user is not a group user - they shouldn't have a selected school cookie
-        if (!IsGroup)
+        var session = Session;
+        var focusedEstablishment = session.GetFocusedEstablishment();
+        if (!CanSelectSchools && focusedEstablishment is null && FocusedEstablishmentId.HasValue)
         {
-            // Non-group users should not have a selected school cookie - clear it if present
-            if (httpContext?.Request.Cookies.ContainsKey(CookieConstants.SelectedSchool) == true)
-            {
-                _logger.LogWarning(
-                    "Non-group user has school selection cookie but should not. Clearing school selection cookie ({CookieName}).",
-                    CookieConstants.SelectedSchool
-                );
-                ClearSelectedSchoolCookie(httpContext);
-            }
-            return null;
+            var establishment = await _establishmentService.GetEstablishmentByIdAsync(
+                FocusedEstablishmentId.Value
+            );
+            session.SetFocusedEstablishment(
+                establishment.Id,
+                establishment.EstablishmentRef,
+                establishment.OrgName ?? "Unknown name"
+            );
+            focusedEstablishment = session.GetFocusedEstablishment();
         }
 
-        // From here on, we know the user is a group user
-        if (
-            httpContext == null
-            || !httpContext.Request.Cookies.TryGetValue(
-                CookieConstants.SelectedSchool,
-                out var cookieValue
-            )
-            || string.IsNullOrWhiteSpace(cookieValue)
-        )
+        if (CanSelectSchools)
         {
-            return null;
+            // Group users can have no focused school, so don't throw an exception if it's null
+            return focusedEstablishment;
         }
 
-        string? urn;
-        try
-        {
-            var school = System.Text.Json.JsonSerializer.Deserialize<SelectedSchoolCookieDataModel>(
-                cookieValue
-            );
-            urn = school?.Urn;
-            if (string.IsNullOrWhiteSpace(urn))
-            {
-                _logger.LogWarning(
-                    "School selection cookie is missing URN value. Cookie length: {CookieLength}. Clearing school selection cookie ({CookieName}).",
-                    cookieValue.Length,
-                    CookieConstants.SelectedSchool
-                );
-                ClearSelectedSchoolCookie(httpContext);
-                return null;
-            }
-        }
-        catch (System.Text.Json.JsonException ex)
-        {
-            _logger.LogWarning(
-                ex,
-                "School selection cookie contains invalid JSON. Cookie length: {CookieLength}. Clearing school selection cookie ({CookieName}).",
-                cookieValue.Length,
-                CookieConstants.SelectedSchool
-            );
-            ClearSelectedSchoolCookie(httpContext);
-            return null;
-        }
-
-        // Validate that the selected school is within the user's group
-        if (UserOrganisationId == null)
-        {
-            _logger.LogWarning(
-                "Group user attempted to access establishment {SelectedUrn} but has no organisation ID. Clearing school selection cookie ({CookieName}).",
-                urn,
-                CookieConstants.SelectedSchool
-            );
-            ClearSelectedSchoolCookie(httpContext);
-            return null;
-        }
-
-        try
-        {
-            var selectedSchoolIsValid = await _groupService.IsSchoolWithinGroupAsync(
-                UserOrganisationId.Value,
-                urn
-            );
-
-            if (!selectedSchoolIsValid)
-            {
-                _logger.LogWarning(
-                    "Group user attempted to access establishment {SelectedUrn} that is not within their group (GID: {GroupId}). Clearing school selection cookie ({CookieName}).",
-                    urn,
-                    UserOrganisationId.Value,
-                    CookieConstants.SelectedSchool
-                );
-                ClearSelectedSchoolCookie(httpContext);
-                return null;
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(
-                ex,
-                "Failed to validate group membership for URN {Urn} in group {GroupId}. Clearing school selection cookie ({CookieName}).",
-                urn,
-                UserOrganisationId.Value,
-                CookieConstants.SelectedSchool
-            );
-            ClearSelectedSchoolCookie(httpContext);
-            return null;
-        }
-
-        try
-        {
-            return await _establishmentService.GetEstablishmentByReferenceAsync(urn);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(
-                ex,
-                "Failed to get establishment details for URN {Urn} from the database: {Message}. Clearing school selection cookie ({CookieName}).",
-                urn,
-                ex.Message,
-                CookieConstants.SelectedSchool
-            );
-            return null;
-        }
+        // Non-group users cannot have no focused school, so do throw an exception if it's null
+        return focusedEstablishment
+            ?? throw new InvalidDataException("There is no focused school present in the session");
     }
 
-    public void ClearSelectedGroupSchool()
+    public async Task SetFocusedEstablishmentAsync(int establishmentId)
     {
-        var httpContext = _contextAccessor.HttpContext;
-
-        if (httpContext != null)
+        if (!CanSelectSchools)
         {
-            ClearSelectedSchoolCookie(httpContext);
+            throw new InvalidOperationException(
+                "Non-group user attempted to set their focused school"
+            );
+        }
+
+        // Throws if establishmentId is invalid
+        var establishment = await _establishmentService.GetEstablishmentByIdAsync(establishmentId);
+
+        // If we get here, they can select schools, so do the checks
+        var groupSchools = await GetGroupSchoolsAsync();
+        var schoolInGroup = groupSchools?.Any(gs => gs.Urn.Equals(establishment.EstablishmentRef))
+            ?? false;
+        if (!schoolInGroup)
+        {
+            throw new InvalidOperationException(
+                "User attempted to set a focused school that is not in their group"
+            );
+        }
+
+        Session.SetFocusedEstablishment(
+            establishment.Id,
+            establishment.EstablishmentRef,
+            establishment.OrgName!
+        );
+    }
+
+    public async Task SetFocusedEstablishmentAsync(string urn, string name)
+    {
+        if (!CanSelectSchools)
+        {
+            throw new InvalidOperationException(
+                "Non-group user attempted to set their focused school"
+            );
+        }
+
+        if (string.IsNullOrEmpty(urn) || string.IsNullOrEmpty(name))
+        {
+            throw new InvalidDataException("No URN/school name set for selection.");
+        }
+
+        // If we get here, they can select schools, so do the checks
+        var groupSchools = await GetGroupSchoolsAsync();
+        var schoolInGroup = groupSchools?.Any(gs => gs.Urn.Equals(urn)) ?? false;
+        if (!schoolInGroup)
+        {
+            throw new InvalidOperationException(
+                "User attempted to set a focused school that is not in their group"
+            );
+        }
+
+        // Optimisation: Throws if session is null before calling the database.
+        var session = Session;
+
+        var establishment = await _establishmentService.GetOrCreateSchoolAsync(urn, name);
+        session.SetFocusedEstablishment(
+            establishment.Id,
+            establishment.EstablishmentRef,
+            establishment.OrgName!
+        );
+    }
+
+    /// <summary>
+    /// If the user is from a group, get the schools associated with that group's establishment.
+    /// For users in establishments which cannot select schools, the function throws an exception.
+    /// </summary>
+    /// <returns>The group's schools, if set. An exception if they're not a group.</returns>
+    public async Task<List<SelectedEstablishmentDataModel>> GetGroupSchoolsAsync()
+    {
+        if (!IsAuthenticated)
+        {
+            return [];
+        }
+
+        if (!CanSelectSchools)
+        {
+            throw new InvalidOperationException(
+                "Attempted to get group schools for a non-group user"
+            );
+        }
+
+        var session = Session;
+        var groupSchools = session.GetGroupSchools();
+        if (groupSchools.Count == 0 && DsiOrganisation?.Uid is not null)
+        {
+            groupSchools = await _giasService.GetSchoolsForMatAsync(DsiOrganisation);
+            await SetGroupSchoolsAsync(groupSchools);
+        }
+
+        return groupSchools;
+    }
+
+    public async Task SetGroupSchoolsAsync(IEnumerable<SelectedEstablishmentDataModel> schools)
+    {
+        if (schools.Any(s => string.IsNullOrWhiteSpace(s.Urn) || string.IsNullOrWhiteSpace(s.Name)))
+        {
+            throw new InvalidDataException("All group schools must have a URN and a name");
+        }
+
+        // Optimisation: Throw before calling the database if session is null.
+        var session = Session;
+
+        var urns = schools.Select(s => s.Urn);
+
+        var establishments = await _establishmentService.GetEstablishmentsByReferencesAsync(urns);
+        var foundEstablishmentUrns = establishments.Select(e => e.EstablishmentRef);
+        var missingEstablishmentUrns = schools.Where(s => !foundEstablishmentUrns.Contains(s.Urn));
+
+        var newEstablishments = await _establishmentService.GetOrCreateSchoolsAsync(
+            missingEstablishmentUrns
+        );
+        var totalEstablishmentsInDatabase = establishments.Union(newEstablishments).Count();
+
+        if (urns.Count() != totalEstablishmentsInDatabase)
+        {
+            throw new InvalidDataException(
+                "One or more establishments do not exist in the database."
+            );
+        }
+
+        session.SetGroupSchools(schools);
+    }
+
+    public void ClearSelectedSchools()
+    {
+        if (CanSelectSchools)
+        {
+            Session.ClearFocusedEstablishment();
+        }
+
+        Session.ClearSelectedEstablishments();
+    }
+
+    public List<int> GetSelectedSchoolEstablishmentIds()
+    {
+        return GetSelectedSchools()?.Select(e => e.EstablishmentId).ToList() ?? [];
+    }
+
+    public List<string> GetSelectedSchoolNames()
+    {
+        return GetSelectedSchools()?.Select(e => e.Name).ToList() ?? [];
+    }
+
+    /// <summary>
+    /// Get the selected schools for the current user if set, otherwise run actionIsNull if set,
+    /// otherwise return an empty list.
+    /// </summary>
+    /// <param name="actionIfNull">The action to execute if the value is null</param>
+    /// <returns>The selected schools for the user</returns>
+    public List<SelectedEstablishmentDataModel>? GetSelectedSchools()
+    {
+        if (!IsAuthenticated)
+        {
+            return null;
+        }
+
+        if (!CanSelectSchools)
+        {
+            throw new InvalidOperationException(
+                "Attempted to get selected schools for a non-group user"
+            );
+        }
+
+        return Session.GetSelectedSchools();
+    }
+
+    public async Task SetSelectedSchoolsAsync(FocusedAndSelectedSchoolsModel model)
+    {
+        if (model.SessionSchools is null)
+        {
+            return;
+        }
+
+        if (model.SessionSchools.FocusedEstablishmentId.HasValue)
+        {
+            await SetFocusedEstablishmentAsync(model.SessionSchools.FocusedEstablishmentId.Value);
+        }
+
+        if (model.SessionSchools.SelectedEstablishmentIds.Any())
+        {
+            await SetSelectedSchoolsAsync(model.SessionSchools.SelectedEstablishmentIds);
         }
     }
 
-    private static void ClearSelectedSchoolCookie(HttpContext httpContext)
+    public async Task SetSelectedSchoolsAsync(IEnumerable<int> establishmentIds)
     {
-        httpContext.Response.Cookies.Delete(CookieConstants.SelectedSchool);
+        if (!CanSelectSchools)
+        {
+            throw new InvalidOperationException("User cannot set selected establishments");
+        }
+
+        // Throws if invalid
+        var establishmentEntities = await _establishmentService.GetEstablishmentsByIdsAsync(
+            establishmentIds
+        );
+
+        var establishments = establishmentEntities.Select(e => new SelectedEstablishmentDataModel
+        {
+            EstablishmentId = e.Id,
+            Urn = e.EstablishmentRef,
+            Name = e.OrgName ?? "Unknown name",
+        });
+
+        await SetSelectedSchoolsAsync(establishments);
     }
+
+    public async Task SetSelectedSchoolsAsync(IEnumerable<string> establishmentRefs)
+    {
+        if (!CanSelectSchools)
+        {
+            throw new InvalidOperationException("User cannot set selected establishments");
+        }
+
+        // Throws if invalid
+        var establishmentEntities = await _establishmentService.GetEstablishmentsByReferencesAsync(
+            establishmentRefs
+        );
+
+        var establishments = establishmentEntities.Select(e => new SelectedEstablishmentDataModel
+        {
+            EstablishmentId = e.Id,
+            Urn = e.EstablishmentRef,
+            Name = e.OrgName ?? "Unknown name",
+        });
+
+        await SetSelectedSchoolsAsync(establishments);
+    }
+
+    public async Task SetSelectedSchoolsAsync(SelectedEstablishmentDataModel establishment)
+    {
+        await SetSelectedSchoolsAsync([establishment]);
+    }
+
+    public async Task SetSelectedSchoolsAsync(
+        IEnumerable<SelectedEstablishmentDataModel> establishments
+    )
+    {
+        if (!CanSelectSchools)
+        {
+            throw new InvalidOperationException("User cannot set selected establishments");
+        }
+
+        var session = Session;
+        if (!establishments.Any())
+        {
+            session.ClearSelectedEstablishments();
+            return;
+        }
+
+        var urns = establishments.Select(e => e.Urn);
+        var allUrnsValid = await AllUrnsValid(urns);
+        if (!allUrnsValid)
+        {
+            session.ClearSelectedEstablishments();
+            throw new InvalidOperationException(
+                "One or more selected establishments are not in the user's group."
+            );
+        }
+
+        session.SetSelectedSchools(establishments);
+    }
+
+    public async Task<SqlEstablishmentDto> GetUserEstablishmentAsync()
+    {
+        var session = Session;
+
+        var establishment = session.GetUserEstablishment();
+        if (establishment is null)
+        {
+            establishment = await _establishmentService.GetEstablishmentByIdAsync(
+                UserEstablishmentId
+            );
+            session.SetUserEstablishment(establishment);
+        }
+
+        return session.GetUserEstablishment()
+            ?? throw new InvalidDataException("There is no establishment present in the session");
+    }
+
+    public void SetUserEstablishment(SqlEstablishmentDto establishment)
+    {
+        Session.SetUserEstablishment(establishment);
+    }
+
+    private bool OrganisationCategoryIdMatchesAny(IEnumerable<string> categoryIds)
+    {
+        return DsiOrganisation?.Category?.Id != null
+            && categoryIds.Contains(DsiOrganisation.Category.Id);
+    }
+
+    private async Task<bool> AllUrnsValid(IEnumerable<string> urns)
+    {
+        var selectedUrns = "[" + string.Join(", ", urns) + "]";
+
+        var userEstablishment = await GetUserEstablishmentAsync();
+        var groupUid = userEstablishment?.GroupUid ?? DsiOrganisation?.GroupUid;
+        if (groupUid is null)
+        {
+            _logger.LogWarning(
+                "Group user attempted to access establishments {SelectedUrns} but the user's Organisation Group UID is empty and the service cannot validate that the schools are within the user's group.",
+                selectedUrns
+            );
+            return false;
+        }
+
+        var groupSchools = await GetGroupSchoolsAsync();
+        var allSchoolsInGroup = groupSchools.Select(gs => gs.Urn).ToHashSet().IsSupersetOf(urns);
+
+        if (!allSchoolsInGroup)
+        {
+            _logger.LogWarning(
+                "Group user attempted to access establishments {SelectedUrns}, but at least one is not within their group (establishment ID: {UserEstablishmentId}).",
+                selectedUrns,
+                userEstablishment?.Id
+            );
+            return false;
+        }
+
+        return true;
+    }
+
+    private ISession Session =>
+        _contextAccessor.HttpContext?.Session
+        ?? throw new InvalidOperationException("Cannot access the current session.");
 
     private int? GetIntFromClaim(string claimType)
     {
         return int.TryParse(GetNameIdentifierFromClaim(claimType), out var id) ? id : null;
     }
 
-    private bool GetIsAuthenticated()
+    private Guid? GetGuidFromClaim(string claimType)
     {
-        return _contextAccessor.HttpContext?.User.GetAuthorisationStatus().IsAuthenticated == true;
+        return Guid.TryParse(GetNameIdentifierFromClaim(claimType), out var guid) ? guid : null;
     }
 
     private string? GetNameIdentifierFromClaim(string claimType)
@@ -398,5 +468,25 @@ public class CurrentUserProvider : ICurrentUserProvider
         return _contextAccessor
             .HttpContext?.User.Claims.FirstOrDefault(x => x.Type.Contains(claimType))
             ?.Value;
+    }
+
+    public async Task<string> GetSelectedSchoolsJson()
+    {
+        if (!CanSelectSchools)
+        {
+            return string.Empty;
+        }
+
+        var focusedSchool = await GetFocusedSchoolAsync();
+        var selectedSchools = GetSelectedSchools();
+
+        var selectedEstablishments = new SelectedEstablishmentsModel
+        {
+            FocusedEstablishmentId = focusedSchool?.EstablishmentId,
+            SelectedEstablishmentIds = selectedSchools?.Select(ss => ss.EstablishmentId).ToArray()
+                ?? [],
+        };
+
+        return JsonSerializer.Serialize(selectedEstablishments);
     }
 }

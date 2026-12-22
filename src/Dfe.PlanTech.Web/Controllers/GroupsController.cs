@@ -1,7 +1,7 @@
 using Dfe.PlanTech.Application.Providers.Interfaces;
 using Dfe.PlanTech.Core.Constants;
 using Dfe.PlanTech.Core.Enums;
-using Dfe.PlanTech.Core.Helpers;
+using Dfe.PlanTech.Core.Models;
 using Dfe.PlanTech.Web.Validators.Interfaces;
 using Dfe.PlanTech.Web.ViewBuilders.Interfaces;
 using Dfe.PlanTech.Web.ViewModels;
@@ -19,7 +19,8 @@ public class GroupsController : BaseController<GroupsController>
     public const string GetSelectASelfAssessmentAction = "GetSelectASelfAssessment";
     public const string GetSelectSchoolsToAssessAction = "GetSelectSchoolsToAssessView";
     public const string SubmitSchoolsSelectionAction = "SubmitSelectedSchoolsToAssess";
-    public const string SubmitSchoolsUpdateStatusSelectionAction = "SubmitSelectedSchoolsToUpdateStatus";
+    public const string SubmitSchoolsUpdateStatusSelectionAction =
+        "SubmitSelectedSchoolsToUpdateStatus";
     public const string UpdateSelectedSchoolStatusRoute = "UpdateSelectedSchoolsStatus";
 
     public const string GetMatStandardsListAction = "GetMatStandardsList";
@@ -42,13 +43,15 @@ public class GroupsController : BaseController<GroupsController>
         : base(logger)
     {
         _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
-        _groupsViewBuilder =
-            groupsViewBuilder ?? throw new ArgumentNullException(nameof(groupsViewBuilder));
-        _groupSelectSchoolsToAssessValidator = groupSelectSchoolsToAssessValidator ?? throw new ArgumentNullException(nameof(groupSelectSchoolsToAssessValidator));
-        _groupSelectSchoolsToUpdateStatusValidator = groupSelectSchoolsToUpdateStatusValidator ?? throw new ArgumentNullException(nameof(groupSelectSchoolsToUpdateStatusValidator));
+        _groupsViewBuilder = groupsViewBuilder
+            ?? throw new ArgumentNullException(nameof(groupsViewBuilder));
+        _groupSelectSchoolsToAssessValidator = groupSelectSchoolsToAssessValidator
+            ?? throw new ArgumentNullException(nameof(groupSelectSchoolsToAssessValidator));
+        _groupSelectSchoolsToUpdateStatusValidator = groupSelectSchoolsToUpdateStatusValidator
+            ?? throw new ArgumentNullException(nameof(groupSelectSchoolsToUpdateStatusValidator));
 
-        _pagesViewBuilder =
-            pagesViewBuilder ?? throw new ArgumentNullException(nameof(pagesViewBuilder));
+        _pagesViewBuilder = pagesViewBuilder
+            ?? throw new ArgumentNullException(nameof(pagesViewBuilder));
     }
 
     [HttpGet(
@@ -57,9 +60,7 @@ public class GroupsController : BaseController<GroupsController>
     )]
     public async Task<IActionResult> GetSelectASchoolView()
     {
-        HttpContext.Session.Remove(
-            SessionConstants.SelectedEstablishmentsKey
-        );
+        _currentUser.ClearSelectedSchools();
 
         return await _groupsViewBuilder.RouteToSelectASchoolViewModelAsync(this);
     }
@@ -70,19 +71,12 @@ public class GroupsController : BaseController<GroupsController>
     )]
     public async Task<IActionResult> GetSelectASelfAssessment()
     {
-        var selectedEstablishmentIdsBeforeClear = HttpContext.Session.GetSelectedEstablishmentIds();
-
-        _currentUser.ClearSelectedGroupSchool();
-
-        HttpContext.Session.Remove(SessionConstants.SelectedEstablishmentsKey);
+        _currentUser.ClearSelectedSchools();
 
         return await _groupsViewBuilder.RouteToSelectASelfAssessmentViewModelAsync(this);
     }
 
-    [HttpGet(
-        $"{UrlConstants.TrustSlug}/standards",
-        Name = GetMatStandardsListAction
-    )]
+    [HttpGet($"{UrlConstants.TrustSlug}/standards", Name = GetMatStandardsListAction)]
     public async Task<IActionResult> GetMatStandardsList()
     {
         return await _groupsViewBuilder.RouteToMatStandardsListAsync(this);
@@ -106,7 +100,10 @@ public class GroupsController : BaseController<GroupsController>
         $"{UrlConstants.TrustSlug}/{{categorySlug}}/{{sectionSlug}}/{{recommendationSlug}}/{UrlConstants.GroupsSelectSchoolsToUpdateStatusSlug}",
         Name = GetSelectASchoolToUpdateStatusAction
     )]
-    public async Task<IActionResult> GetSelectSchoolsToUpdateView(string sectionSlug, string recommendationSlug)
+    public async Task<IActionResult> GetSelectSchoolsToUpdateView(
+        string sectionSlug,
+        string recommendationSlug
+    )
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(sectionSlug);
         ArgumentNullException.ThrowIfNullOrWhiteSpace(recommendationSlug);
@@ -122,7 +119,10 @@ public class GroupsController : BaseController<GroupsController>
         $"{UrlConstants.TrustSlug}/{{categorySlug}}/{{sectionSlug}}/{{recommendationSlug}}/{UrlConstants.GroupsSelectStatusToUpdateSlug}",
         Name = GetSelectStatusToUpdateAction
     )]
-    public async Task<IActionResult> GetSelectStatusView(string sectionSlug, string recommendationSlug)
+    public async Task<IActionResult> GetSelectStatusView(
+        string sectionSlug,
+        string recommendationSlug
+    )
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(sectionSlug);
         ArgumentNullException.ThrowIfNullOrWhiteSpace(recommendationSlug);
@@ -134,31 +134,33 @@ public class GroupsController : BaseController<GroupsController>
         );
     }
 
+    // TODO: I think we can remove this
     [HttpGet($"{UrlConstants.TrustSlug}/select-school-and-redirect")]
     public async Task<IActionResult> SelectSchoolAndRedirect(
+        string categorySlug,
+        int schoolId,
         string schoolUrn,
-        string schoolName,
-        string categorySlug
+        string schoolName
     )
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(schoolUrn);
-        ArgumentException.ThrowIfNullOrWhiteSpace(schoolName);
         ArgumentException.ThrowIfNullOrWhiteSpace(categorySlug);
 
-        var selectedEstablishmentIdsBeforeClear = HttpContext.Session.GetSelectedEstablishmentIds();
+        await _groupsViewBuilder.RecordGroupSelectionAsync(schoolId, schoolUrn, schoolName);
 
-        await _groupsViewBuilder.RecordGroupSelectionAsync(schoolUrn, schoolName);
+        _currentUser.ClearSelectedSchools();
 
-        HttpContext.Session.Remove(SessionConstants.SelectedEstablishmentsKey);
+        // Note from Drew: I don't think this method is used any more.
+        // Even if it is, I don't think it should be. Setting the ID to -1
+        // will cause it to fail, so we'll find out in testing whether it is.
+        var selectedEstablishment = new SelectedEstablishmentDataModel
+        {
+            EstablishmentId = -1,
+            Name = schoolName,
+            Urn = schoolUrn,
+        };
+        await _currentUser.SetSelectedSchoolsAsync([selectedEstablishment]);
 
-        _currentUser.SetGroupSelectedSchool(schoolUrn, schoolName);
-
-        var selectedEstablishmentIdsAfterClear = HttpContext.Session.GetSelectedEstablishmentIds();
-
-        return RedirectToAction(
-            nameof(GetMatRecommendationsLanding),
-            new { categorySlug }
-        );
+        return RedirectToAction(nameof(GetMatRecommendationsLanding), new { categorySlug });
     }
 
     [HttpPost(
@@ -204,8 +206,12 @@ public class GroupsController : BaseController<GroupsController>
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(sectionSlug);
         ArgumentNullException.ThrowIfNullOrWhiteSpace(recommendationSlug);
+        ArgumentNullException.ThrowIfNull(viewModel.SelectedSchoolsRefs);
 
-        await _groupSelectSchoolsToUpdateStatusValidator.ValidateSelectionAsync(viewModel, ModelState);
+        await _groupSelectSchoolsToUpdateStatusValidator.ValidateSelectionAsync(
+            viewModel,
+            ModelState
+        );
 
         if (!ModelState.IsValid)
         {
@@ -217,17 +223,26 @@ public class GroupsController : BaseController<GroupsController>
             );
         }
 
+        await _currentUser.SetSelectedSchoolsAsync(viewModel.SelectedSchoolsRefs);
+        var selectedSchoolsJson = await _currentUser.GetSelectedSchoolsJson();
+
         var updateStatusVm = new GroupsSelectStatusToUpdateViewModel
         {
-            SelectedStatusKey = RecommendationStatus.NotStarted, SelectedSchoolsRefs = viewModel.SelectedSchoolsRefs
+            SelectedStatusKey = RecommendationStatus.NotStarted,
+            SessionSchoolsJson = selectedSchoolsJson,
         };
 
-        return await _groupsViewBuilder.RouteToSelectStatusToUpdateViewModelAsync(this, sectionSlug, recommendationSlug, updateStatusVm);
-
+        return await _groupsViewBuilder.RouteToSelectStatusToUpdateViewModelAsync(
+            this,
+            sectionSlug,
+            recommendationSlug,
+            updateStatusVm
+        );
     }
 
     [HttpPost(
-        $"{UrlConstants.TrustSlug}/{{categorySlug}}/{{sectionSlug}}/{{recommendationSlug}}/{UrlConstants.GroupsUpdateSchoolsStatus}", Name = UpdateSelectedSchoolStatusRoute
+        $"{UrlConstants.TrustSlug}/{{categorySlug}}/{{sectionSlug}}/{{recommendationSlug}}/{UrlConstants.GroupsUpdateSchoolsStatus}",
+        Name = UpdateSelectedSchoolStatusRoute
     )]
     public async Task<IActionResult> UpdateSelectedSchoolsStatus(
         [FromForm] GroupRecommendationInputViewModel inputViewModel,
@@ -246,6 +261,8 @@ public class GroupsController : BaseController<GroupsController>
             );
         }
 
+        await _currentUser.SetSelectedSchoolsAsync(inputViewModel);
+
         return await _groupsViewBuilder.UpdateSchoolsRecommendationStatusAsync(
             this,
             sectionSlug,
@@ -253,7 +270,6 @@ public class GroupsController : BaseController<GroupsController>
             inputViewModel
         );
     }
-
 
     [HttpGet(
         $"school/{{categorySlug}}/{{sectionSlug}}/self-assessment/{UrlConstants.ViewAnswersSlug}"
@@ -279,9 +295,14 @@ public class GroupsController : BaseController<GroupsController>
     [HttpPost($"{UrlConstants.TrustSlug}/{UrlConstants.GroupsSelectionPageSlug}")]
     public async Task<IActionResult> SelectSchool(string schoolUrn, string schoolName)
     {
-        await _groupsViewBuilder.RecordGroupSelectionAsync(schoolUrn, schoolName);
+        await _currentUser.SetFocusedEstablishmentAsync(schoolUrn, schoolName);
+        var focusedSchool = await _currentUser.GetFocusedSchoolAsync();
 
-        _currentUser.SetGroupSelectedSchool(schoolUrn, schoolName);
+        await _groupsViewBuilder.RecordGroupSelectionAsync(
+            focusedSchool!.EstablishmentId,
+            focusedSchool!.Urn,
+            focusedSchool!.Name
+        );
 
         return Redirect(UrlConstants.HomePage);
     }
@@ -294,9 +315,6 @@ public class GroupsController : BaseController<GroupsController>
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(categorySlug);
 
-        return await _pagesViewBuilder.RouteToMatCategoryLandingPageAsync(
-            this,
-            categorySlug
-        );
+        return await _pagesViewBuilder.RouteToMatCategoryLandingPageAsync(this, categorySlug);
     }
 }

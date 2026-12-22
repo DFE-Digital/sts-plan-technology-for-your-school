@@ -18,10 +18,10 @@ public class CategorySectionViewComponentViewBuilder(
     : BaseViewBuilder(logger, contentfulService, currentUser),
         ICategorySectionViewComponentViewBuilder
 {
-    private readonly ISubmissionService _submissionService =
-        submissionService ?? throw new ArgumentNullException(nameof(submissionService));
-    private readonly IGroupService _groupService =
-        groupService ?? throw new ArgumentNullException(nameof(groupService));
+    private readonly ISubmissionService _submissionService = submissionService
+        ?? throw new ArgumentNullException(nameof(submissionService));
+    private readonly IGroupService _groupService = groupService
+        ?? throw new ArgumentNullException(nameof(groupService));
 
     public async Task<CategoryCardsViewComponentViewModel> BuildViewModelAsync(
         QuestionnaireCategoryEntry category,
@@ -46,7 +46,7 @@ public class CategorySectionViewComponentViewBuilder(
         QuestionnaireCategoryEntry category
     )
     {
-        var establishmentId = await GetActiveEstablishmentIdOrThrowException();
+        var establishmentId = (await CurrentUser.GetFocusedSchoolAsync())!.EstablishmentId;
 
         List<SqlSectionStatusDto> sectionStatuses = [];
         string? progressRetrievalErrorMessage = null;
@@ -89,21 +89,19 @@ public class CategorySectionViewComponentViewBuilder(
         QuestionnaireCategoryEntry category
     )
     {
-        var groupEstablishmentId = GetUserOrganisationIdOrThrowException();
+        var groupEstablishmentIds = (await CurrentUser.GetGroupSchoolsAsync())
+            .Select(s => s.EstablishmentId)
+            .ToArray();
 
-        var groupContext =
-            await _groupService.GetGroupEstablishmentContextAsync(groupEstablishmentId);
+        var completedSubmissions = await _groupService.GetGroupCompletedSubmissionsBySections(
+            groupEstablishmentIds
+        );
 
-        var establishmentIds = groupContext.EstablishmentIds;
-        var completedSubmissions = groupContext.CompletedSubmissions;
-
-        var categorySectionIds = category.Sections
-            .Select(section => section.Id)
-            .ToHashSet();
+        var categorySectionIds = category.Sections.Select(section => section.Id).ToHashSet();
 
         var completedSectionCount = completedSubmissions
             .Where(submission =>
-                establishmentIds.Contains(submission.EstablishmentId)
+                groupEstablishmentIds.Contains(submission.EstablishmentId)
                 && categorySectionIds.Contains(submission.SectionId)
             )
             .Select(submission => submission.SectionId)

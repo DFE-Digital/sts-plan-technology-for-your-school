@@ -1,13 +1,10 @@
 using System.Security.Claims;
 using Dfe.PlanTech.Application.Providers.Interfaces;
-using Dfe.PlanTech.Application.Workflows.Interfaces;
+using Dfe.PlanTech.Application.Services.Interfaces;
 using Dfe.PlanTech.Core.Constants;
 using Dfe.PlanTech.Core.DataTransferObjects.Sql;
-using Dfe.PlanTech.Core.Exceptions;
 using Dfe.PlanTech.Core.Helpers;
 using Dfe.PlanTech.Core.Models;
-using Dfe.PlanTech.Data.Sql.Entities;
-using Dfe.PlanTech.Data.Sql.Interfaces;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -33,43 +30,210 @@ public static class OnUserInformationReceivedEvent
         }
 
         var dsiUserReference = context.Principal.Claims.GetDsiReference();
-        if (dsiUserReference is null)
+        if (string.IsNullOrWhiteSpace(dsiUserReference))
         {
             logger.LogError("Authentication failed: no nameidentifier claim found for user.");
             context.Fail("No nameidentifier claim present in user principal.");
             return;
         }
 
-        var dsiUserOrganisation = context.Principal.Claims.GetOrganisation();
-        var signInWorkflow =
-            context.HttpContext.RequestServices.GetRequiredService<ISignInWorkflow>();
+        var dsiOrganisation = context.Principal.Claims.GetOrganisation();
+        var signInService =
+            context.HttpContext.RequestServices.GetRequiredService<ISignInService>();
 
-        if (dsiUserOrganisation is null)
+        if (dsiOrganisation?.Category?.Id is null)
         {
             logger.LogWarning(
                 "User {UserId} is authenticated but has no establishment",
                 dsiUserReference
             );
-            await signInWorkflow.RecordSignInUserOnly(dsiUserReference);
+
+            await signInService.RecordSignInUserOnlyAsync(dsiUserReference);
             return;
         }
 
-        var signin = await signInWorkflow.RecordSignIn(dsiUserReference, dsiUserOrganisation);
+        var signIn = await signInService.RecordSignInAsync(dsiUserReference, dsiOrganisation);
 
-        AddClaimsToPrincipal(context, signin);
+        var establishmentService =
+            context.HttpContext.RequestServices.GetRequiredService<IEstablishmentService>();
+        var sqlEstablishment = await establishmentService.GetEstablishmentByIdAsync(
+            signIn!.EstablishmentId!.Value
+        );
 
+        signIn.EstablishmentId = sqlEstablishment.Id;
+
+        var currentUser =
+            context.HttpContext.RequestServices.GetRequiredService<ICurrentUserProvider>();
+        currentUser.SetUserEstablishment(sqlEstablishment);
+
+        AdditionalClaimIdsModel additionalClaimIds;
+        if (dsiOrganisation.Category.Id == DsiConstants.EstablishmentCategoryId)
+        {
+            additionalClaimIds = ProcessSchoolLoginAsync(
+                logger,
+                currentUser,
+                dsiOrganisation,
+                dsiUserReference,
+                sqlEstablishment.Id
+            );
+        }
+        else if (DsiConstants.SatOrganisationCategoryIds.Contains(dsiOrganisation.Category.Id))
+        {
+            additionalClaimIds = await ProcessSatLoginAsync(
+                logger,
+                context,
+                currentUser,
+                signIn,
+                dsiOrganisation,
+                dsiUserReference
+            );
+        }
+        else
+        {
+            // Group user
+            additionalClaimIds = ProcessGroupLogin(
+                logger,
+                context,
+                currentUser,
+                dsiOrganisation,
+                dsiUserReference,
+                sqlEstablishment.Id
+            );
+        }
+
+        AddClaimsToPrincipal(context, signIn, additionalClaimIds);
+    }
+
+    private static AdditionalClaimIdsModel ProcessSchoolLoginAsync(
+        ILogger<IDfeSignIn> logger,
+        ICurrentUserProvider currentUser,
+        EstablishmentModel dsiOrganisation,
+        string dsiUserReference,
+        int establishmentId
+    )
+    {
+        if (string.IsNullOrWhiteSpace(dsiOrganisation.Urn))
+        {
+            logger.LogWarning(
+                "No URN found in DSI data on sign-in for user {DsiReference} at school {SchoolName}",
+                dsiUserReference,
+                dsiOrganisation.Name
+            );
+        }
+
+        return new AdditionalClaimIdsModel
+        {
+            FocusedEstablishmentId = establishmentId,
+            TrustEstablishmentId = null,
+        };
+    }
+
+    private static async Task<AdditionalClaimIdsModel> ProcessSatLoginAsync(
+        ILogger<IDfeSignIn> logger,
+        UserInformationReceivedContext context,
+        ICurrentUserProvider currentUser,
+        SqlSignInDto signIn,
+        EstablishmentModel dsiOrganisation,
+        string dsiUserReference
+    )
+    {
+        // SATs and SSATs:
+        // Attempt to find single school within trust. Warn if not found.
+        // Set focused school.
+        var schoolEstablishment = await GetSingleAcademySchoolEstablishmentAsync(
+            context,
+            dsiOrganisation
+        );
+        if (schoolEstablishment is null)
+        {
+            var additionalWordSecure = dsiOrganisation.Category!.Id switch
+            {
+                DsiConstants.SatOrganisationCategoryId => "",
+                DsiConstants.SSatOrganisationCategoryId => "secure ",
+                _ => throw new InvalidDataException(
+                    "Should not be able to reach this code without being a SAT or SSAT"
+                ),
+            };
+
+            logger.LogWarning(
+                "No school found in GIAS for {Secure}single-academy login by user with nameidentifier {DsiReference} and group UID: {Uid}",
+                additionalWordSecure,
+                dsiUserReference,
+                dsiOrganisation.GroupUid
+            );
+
+            return new AdditionalClaimIdsModel
+            {
+                FocusedEstablishmentId = signIn.EstablishmentId,
+                TrustEstablishmentId = signIn.EstablishmentId,
+            };
+        }
+        else
+        {
+            // If we found the (S)SAT's school, override the establishmentId in the claims.
+            // We recorded the SAT in the sign-in record, but we will treat the user as being from
+            // a school from now so we need to store the school establishment ID in the claims.
+            return new AdditionalClaimIdsModel
+            {
+                FocusedEstablishmentId = schoolEstablishment.EstablishmentId,
+                TrustEstablishmentId = signIn.EstablishmentId,
+            };
+        }
+    }
+
+    private static AdditionalClaimIdsModel ProcessGroupLogin(
+        ILogger<IDfeSignIn> logger,
+        UserInformationReceivedContext context,
+        ICurrentUserProvider currentUser,
+        EstablishmentModel dsiOrganisation,
+        string dsiUserReference,
+        int establishmentId
+    )
+    {
+        if (string.IsNullOrWhiteSpace(dsiOrganisation.GroupUid))
+        {
+            logger.LogWarning(
+                "No group UID found in DSI data for group {OrgName} when user with nameidentifier {DsiReference} signed in",
+                dsiOrganisation.Name,
+                dsiUserReference
+            );
+        }
+
+        return new AdditionalClaimIdsModel
+        {
+            FocusedEstablishmentId = null,
+            TrustEstablishmentId = establishmentId,
+        };
+    }
+
+    private static async Task<SelectedEstablishmentDataModel?> GetSingleAcademySchoolEstablishmentAsync(
+        UserInformationReceivedContext context,
+        EstablishmentModel dsiUserOrganisation
+    )
+    {
         if (
-            dsiUserOrganisation.Category != null
-            && DsiConstants.SatOrganisationCategoryIds.Contains(dsiUserOrganisation.Category.Id)
+            dsiUserOrganisation?.Category is null
+            || !DsiConstants.SatOrganisationCategoryIds.Contains(dsiUserOrganisation.Category.Id)
         )
         {
-            await SetSelectedSchoolIfSat(context, dsiUserOrganisation);
+            return null;
         }
+
+        var giasService = context.HttpContext.RequestServices.GetRequiredService<IGiasService>();
+        var establishment = await giasService.GetSchoolForSatAsync(dsiUserOrganisation);
+
+        if (establishment is not null)
+        {
+            return establishment;
+        }
+
+        return null;
     }
 
     private static void AddClaimsToPrincipal(
         UserInformationReceivedContext context,
-        SqlSignInDto signin
+        SqlSignInDto signin,
+        AdditionalClaimIdsModel additionalClaimIds
     )
     {
         var principal = context.Principal;
@@ -78,53 +242,32 @@ public static class OnUserInformationReceivedEvent
             return;
         }
 
-        string establishmentId =
-            (signin.EstablishmentId?.ToString())
-            ?? throw new InvalidDataException(nameof(signin.EstablishmentId));
-
         ClaimsIdentity claimsIdentity = new([
-            new Claim(ClaimConstants.DB_USER_ID, signin.UserId.ToString()),
-            new Claim(ClaimConstants.DB_ESTABLISHMENT_ID, establishmentId),
             new Claim(ClaimConstants.SessionId, Guid.NewGuid().ToString()),
+            new Claim(ClaimConstants.DB_USER_ID, signin.UserId.ToString()),
+            new Claim(ClaimConstants.DB_ESTABLISHMENT_ID, signin.EstablishmentId.ToString()),
         ]);
 
-        principal.AddIdentity(claimsIdentity);
-    }
-
-    private static async Task SetSelectedSchoolIfSat(
-        UserInformationReceivedContext context,
-        EstablishmentModel dsiOrganisation
-    )
-    {
-        var categoryId = dsiOrganisation.Category?.Id;
-
-        if (categoryId is null || !DsiConstants.SatOrganisationCategoryIds.Contains(categoryId))
+        if (additionalClaimIds.FocusedEstablishmentId is not null)
         {
-            return;
-        }
-
-        // Now we know the user is from a (S)SAT, find the user's corresponding school.
-        GiasEstablishmentEntity? school = null;
-        if (int.TryParse(dsiOrganisation.Uid, out var satGroupUid))
-        {
-            var giasRepository =
-                context.HttpContext.RequestServices.GetRequiredService<IGiasRepository>();
-
-            school = await giasRepository.GetSingleAcademySchool(satGroupUid);
-        }
-
-        // Throw if not found
-        if (school is null)
-        {
-            var orgType = categoryId == DsiConstants.SatOrganisationCategoryId ? "SAT" : "SSAT";
-
-            throw new InvalidGiasDataException(
-                $"School not found for {orgType} with group UID '{dsiOrganisation.Uid}'"
+            claimsIdentity.AddClaim(
+                new(
+                    ClaimConstants.DB_FOCUSED_ESTABLISHMENT_ID,
+                    additionalClaimIds.FocusedEstablishmentId.ToString()
+                )
             );
         }
 
-        var currentUser =
-            context.HttpContext.RequestServices.GetRequiredService<ICurrentUserProvider>();
-        currentUser.SetGroupSelectedSchool(school.Urn.ToString(), school.EstablishmentName);
+        if (additionalClaimIds.TrustEstablishmentId is not null)
+        {
+            claimsIdentity.AddClaim(
+                new(
+                    ClaimConstants.DB_TRUST_ESTABLISHMENT_ID,
+                    additionalClaimIds.TrustEstablishmentId.ToString()
+                )
+            );
+        }
+
+        principal.AddIdentity(claimsIdentity);
     }
 }
